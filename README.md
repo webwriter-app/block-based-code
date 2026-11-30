@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Block Based Code (`@webwriter/block-based-code@2.1.2`)
-[License: MIT](LICENSE) · Version 2.1.2 · `npm install @webwriter/block-based-code`
+# Block Based Code (`@webwriter/block-based-code@2.2.0`)
+[License: MIT](LICENSE) · Version 2.2.0 · `npm install @webwriter/block-based-code`
 
 Build programs with visual blocks and run them in the browser.
 <!-- webwriter:metadata:end -->
