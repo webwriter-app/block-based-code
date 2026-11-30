@@ -5,8 +5,10 @@ import { getMochaConfig } from "@webwriter/build/test";
 import "../src/widgets/webwriter-block-based-code";
 import type { WebwriterBlockBasedCode } from "../src/widgets/webwriter-block-based-code";
 import dvd from "../snippets/dvd.html";
+import readme from "../README.md";
 import { blocklyMessagesFor, loadBlocklyMessages } from "../src/model/blockly/locale";
-import { until } from "./helpers";
+import { BlocklyApplication } from "../src/components/blockly/application";
+import { until, wait } from "./helpers";
 
 mocha.setup(getMochaConfig());
 
@@ -40,6 +42,51 @@ describe("<webwriter-block-based-code>", function () {
   it("the program of the data block is loaded into the editor", async function () {
     assert.equal(loaded, data().editorState.blocks.blocks.length);
     assert.isTrue(widget.usableBlocks.length === data().usableBlocks.length && widget.usableBlocks[0] === data().usableBlocks[0], "usableBlocks getter");
+  });
+
+  it("the snippet is current markup, offers every block its program uses and loads without a rewrite", async function () {
+    assert.isTrue(dvd.trim().endsWith("</webwriter-block-based-code>"), "the snippet closes another element");
+    const template = document.createElement("template");
+    template.innerHTML = dvd;
+    const authored = template.content.firstElementChild!;
+    assert.deepEqual(authored.getAttributeNames().filter((name) => !["stage-type", "read-only"].includes(name)), [], "attributes the widget does not read");
+    const source = authored.querySelector(':scope > script[type="application/json"][slot="data"]')!.textContent!;
+    const program = JSON.parse(source);
+    const used = new Set<string>();
+    const collect = (value: unknown): void => {
+      if (Array.isArray(value)) return value.forEach(collect);
+      if (!value || typeof value !== "object") return;
+      const { type } = value as { type?: unknown };
+      if (typeof type === "string") used.add(type.startsWith("variables_") ? "variables" : type);
+      Object.values(value).forEach(collect);
+    };
+    collect(program.editorState.blocks.blocks);
+    const missing = [...used].filter((type) => widget.availableBlocks.includes(type) && !program.usableBlocks.includes(type));
+    assert.deepEqual(missing, [], "blocks of the program that the toolbox does not offer");
+    await until(() => widget.signals.code.get(), "the program to be generated");
+    assert.equal(block().textContent, source, "loading the program rewrote the data block");
+  });
+
+  it("the indented data block example of the README loads as written", async function () {
+    const markup = readme.match(/```html\n(<webwriter-block-based-code>[\s\S]*?<\/webwriter-block-based-code>)\n```/)?.[1];
+    assert.isString(markup, "the README has no example");
+    const other = document.createElement("div");
+    other.style.width = "800px";
+    document.body.append(other);
+    try {
+      other.innerHTML = markup!;
+      const host = other.firstElementChild as any;
+      const script = () => host.querySelector(':scope > script[type="application/json"][slot="data"]');
+      const source = script().textContent;
+      const program = JSON.parse(source);
+      const ed = () => host.shadowRoot?.querySelector("#editor");
+      await until(() => ed()?.editorApplication && host.signals.code.get(), "the program");
+      assert.deepEqual(ed().editorApplication.save(), program.editorState, "the editor holds another program");
+      assert.deepEqual(host.usableBlocks, program.usableBlocks);
+      assert.equal(script().textContent, source, "loading the program rewrote the data block");
+    } finally {
+      other.remove();
+    }
   });
 
   it("setting usableBlocks writes the block in one transaction and keeps the other keys", async function () {
@@ -131,6 +178,36 @@ describe("<webwriter-block-based-code>", function () {
     const stage = () => widget.shadowRoot.querySelector("#stage");
     const application = () => widget.shadowRoot.querySelector("#application");
     const splitPanel = () => application().shadowRoot.querySelector("sl-split-panel");
+
+    it("the program is loaded into an attached workspace, so no block text is wider than its field", async function () {
+      const proto = BlocklyApplication.prototype as any;
+      const load = proto.load;
+      const attached: boolean[] = [];
+      proto.load = function (this: BlocklyApplication, state: object) {
+        attached.push(this.container.isConnected);
+        return load.call(this, state);
+      };
+      const other = document.createElement("div");
+      other.style.width = "800px";
+      document.body.append(other);
+      try {
+        other.innerHTML = dvd;
+        const host = other.firstElementChild as any;
+        const ed = () => host.shadowRoot?.querySelector("#editor");
+        await until(() => ed()?.editorApplication && host.signals.code.get(), "the program");
+        assert.isNotEmpty(attached, "the program was not loaded");
+        assert.notInclude(attached, false, "the program was loaded into a detached workspace");
+        const fields = ed().editorApplication.getWorkspace().getAllBlocks(false)
+          .flatMap((block: any) => block.inputList.flatMap((input: any) => input.fieldRow))
+          .filter((field: any) => field.getText() && field.textElement_);
+        assert.isNotEmpty(fields);
+        const cramped = fields.filter((field: any) => field.getSize().width + 0.5 < field.textElement_.getComputedTextLength());
+        assert.deepEqual(cramped.map((field: any) => field.getText()), [], "fields narrower than their text");
+      } finally {
+        proto.load = load;
+        other.remove();
+      }
+    });
 
     it("the editor and the stage are stacked at 300px and side by side at 1000px", async function () {
       mount.style.width = "300px";
@@ -326,6 +403,20 @@ describe("<webwriter-block-based-code>", function () {
       assert.equal(count(), kept);
     });
 
+    it("an import replaces a data block that is not valid JSON", async function () {
+      const exported = JSON.parse(await text(w.exportJson()));
+      const dataBlock = () => w.querySelector(':scope > script[type="application/json"][slot="data"]');
+      dataBlock().textContent = '{"editorState": {';
+      await wait(100);
+      const apply = await w.importJson(new File([JSON.stringify(exported)], "program.json", { type: "application/json" }));
+      apply();
+      await until(() => { try { return JSON.parse(dataBlock().textContent); } catch { return false; } }, "the imported program in the data block");
+      const written = JSON.parse(dataBlock().textContent);
+      assert.equal(JSON.stringify(written.editorState), JSON.stringify(exported.editorState));
+      assert.deepEqual(written.usableBlocks, exported.usableBlocks);
+      assert.equal(count(), exported.editorState.blocks.blocks.length);
+    });
+
     it("the conversions are declared for the editor", function () {
       const ctor = w.constructor;
       assert.deepEqual(Object.keys(ctor.convertFrom), ["application/json"]);
@@ -335,6 +426,9 @@ describe("<webwriter-block-based-code>", function () {
 
     it("the signals are stable and follow the program and its execution", async function () {
       const { running, code } = w.signals;
+      const declared = w.constructor.signals;
+      assert.deepEqual(Object.keys(declared), Object.keys(w.signals), "static signals declare every published signal");
+      assert.deepEqual([declared.running.shape, declared.code.shape], ["boolean", "string"]);
       assert.strictEqual(w.signals.running, running);
       assert.isFalse(running.get());
       assert.equal(code.get(), w.shadowRoot.querySelector("pre.print-code").textContent);
