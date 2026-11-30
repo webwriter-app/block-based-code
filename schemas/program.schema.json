@@ -1,0 +1,1001 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdn.jsdelivr.net/npm/@webwriter/block-based-code@2/schemas/program.schema.json",
+  "title": "Block program",
+  "description": "The toolbox and the program of a <webwriter-block-based-code>. {} is an empty program with every block offered, and so is text that is not valid JSON. The stage is 800×600 pixels, origin top left, y downward; the sprite, 100×100 pixels, is placed by its centre and starts at (400, 300) facing right (direction 0). Angles are degrees, times seconds.",
+  "type": "object",
+  "properties": {
+    "usableBlocks": {
+      "type": "array",
+      "description": "The blocks the toolbox offers. Categories appear in the order of their first id; \"variables\" (set and get blocks) always comes last. Include the hats the task needs, or a deleted one cannot be rebuilt. Without the key every block is offered; [] offers none.",
+      "items": {
+        "enum": [
+          "events:when_start_clicked",
+          "events:when_sprite_clicked",
+          "events:when_key_pressed",
+          "controls:wait",
+          "controls:repeat",
+          "controls:forever",
+          "controls:if",
+          "controls:if_else",
+          "controls:stop",
+          "operators:sum",
+          "operators:subtract",
+          "operators:multiply",
+          "operators:divide",
+          "operators:random",
+          "operators:greater",
+          "operators:smaller",
+          "operators:equal",
+          "operators:and",
+          "operators:or",
+          "operators:not",
+          "operators:join",
+          "operators:absolute",
+          "motions:move",
+          "motions:rotate",
+          "motions:set_rotation",
+          "motions:set_x",
+          "motions:set_y",
+          "motions:set_xy",
+          "motions:get_x",
+          "motions:get_y",
+          "looks:say",
+          "looks:say_for_seconds",
+          "looks:set_color",
+          "looks:set_background_color",
+          "sensing:timer",
+          "sensing:reset_timer",
+          "sounds:play",
+          "sounds:play_until_done",
+          "sounds:stop_all_sounds",
+          "variables"
+        ]
+      }
+    },
+    "editorState": {
+      "type": "object",
+      "description": "The program, in Blockly's JSON workspace format, where each block nests inside the block before it or around it. Write it indented, one level per line, so that each closing brace sits under the line that opened it: one brace too many or too few makes the whole data block unreadable. The widget writes it back on every change.",
+      "properties": {
+        "blocks": {
+          "type": "object",
+          "description": "The blocks.",
+          "required": [
+            "blocks"
+          ],
+          "properties": {
+            "languageVersion": {
+              "type": "integer",
+              "description": "Blockly's format version: 0."
+            },
+            "blocks": {
+              "type": "array",
+              "description": "The top-level blocks, each with its nested blocks.",
+              "items": {
+                "$ref": "#/$defs/top"
+              }
+            }
+          }
+        },
+        "variables": {
+          "type": "array",
+          "description": "The variables, shared by all scripts.",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "id"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The name on the blocks and in the program text."
+              },
+              "id": {
+                "type": "string",
+                "description": "What VAR fields refer to; the name works well."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "block": {
+      "type": "object",
+      "description": "What every block and shadow has. Its type decides its fields and inputs. Learners can move, edit and delete it unless the widget is read-only or deletable, movable or editable is false.",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "The block type. An unknown type stops the program from loading."
+        },
+        "id": {
+          "type": "string",
+          "description": "Unique in the program, such as \"b1\". Optional, but without ids the widget writes random ones into the data block on load."
+        },
+        "deletable": {
+          "type": "boolean",
+          "description": "false: learners cannot delete it."
+        },
+        "movable": {
+          "type": "boolean",
+          "description": "false: learners cannot move it."
+        },
+        "editable": {
+          "type": "boolean",
+          "description": "false: learners cannot change its fields."
+        },
+        "fields": {
+          "type": "object",
+          "description": "Field values by field name."
+        },
+        "inputs": {
+          "type": "object",
+          "description": "The content of each input, by input name. Only the inputs of its type: another name stops the program from loading."
+        },
+        "next": {
+          "type": "object",
+          "description": "The block below it, as {\"block\": …}. Hats, reporters, controls:forever and controls:stop have none.",
+          "properties": {
+            "block": {
+              "$ref": "#/$defs/statement"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "num": {
+      "type": "object",
+      "description": "Number input: a math:number shadow with the value learners can type over; a reporter block beside it covers the shadow until a learner removes it. Leave none empty: that can stop the program from running.",
+      "properties": {
+        "shadow": {
+          "$ref": "#/$defs/number"
+        },
+        "block": {
+          "$ref": "#/$defs/numberValue"
+        }
+      },
+      "additionalProperties": false,
+      "examples": [
+        {
+          "shadow": {
+            "type": "math:number",
+            "id": "b3",
+            "fields": {
+              "NUM": 10
+            }
+          }
+        }
+      ]
+    },
+    "txt": {
+      "type": "object",
+      "description": "Text input: like a number input, with a text:string or math:number shadow and a number or text reporter.",
+      "properties": {
+        "shadow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "$ref": "#/$defs/number"
+            }
+          ]
+        },
+        "block": {
+          "$ref": "#/$defs/textValue"
+        }
+      },
+      "additionalProperties": false
+    },
+    "any": {
+      "type": "object",
+      "description": "Value input: like a number input, with a math:number or text:string shadow and any reporter.",
+      "properties": {
+        "shadow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/number"
+            },
+            {
+              "$ref": "#/$defs/text"
+            }
+          ]
+        },
+        "block": {
+          "$ref": "#/$defs/anyValue"
+        }
+      },
+      "additionalProperties": false
+    },
+    "bool": {
+      "type": "object",
+      "description": "Condition: {\"block\": …} with a boolean reporter, no shadow. Empty is false.",
+      "properties": {
+        "block": {
+          "$ref": "#/$defs/booleanValue"
+        }
+      },
+      "additionalProperties": false
+    },
+    "stack": {
+      "type": "object",
+      "description": "Statement input: {\"block\": …} with the first block inside; the rest follow with next. May be empty.",
+      "properties": {
+        "block": {
+          "$ref": "#/$defs/statement"
+        }
+      },
+      "additionalProperties": false
+    },
+    "var": {
+      "type": "object",
+      "description": "The variable.",
+      "examples": [
+        {
+          "id": "score"
+        }
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The id of an entry of editorState.variables. Another id creates a variable with a made-up name."
+        }
+      }
+    },
+    "top": {
+      "$ref": "#/$defs/block",
+      "description": "A top-level block. Each script is a hat block; other top-level blocks never run.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/clickHat"
+        },
+        {
+          "$ref": "#/$defs/keyHat"
+        },
+        {
+          "$ref": "#/$defs/statement"
+        },
+        {
+          "$ref": "#/$defs/anyValue"
+        }
+      ],
+      "properties": {
+        "x": {
+          "type": "number",
+          "description": "Pixels from the left of the workspace. Keep scripts about 300 apart."
+        },
+        "y": {
+          "type": "number",
+          "description": "Pixels from the top of the workspace."
+        }
+      }
+    },
+    "clickHat": {
+      "description": "Hat: runs SUBSTACK when the learner clicks Start, or the sprite. At most one of each.",
+      "properties": {
+        "type": {
+          "enum": [
+            "events:when_start_clicked",
+            "events:when_sprite_clicked"
+          ]
+        },
+        "inputs": {
+          "properties": {
+            "SUBSTACK": {
+              "$ref": "#/$defs/stack"
+            }
+          },
+          "additionalProperties": false
+        },
+        "next": false
+      }
+    },
+    "keyHat": {
+      "description": "Hat: runs SUBSTACK when the key KEY is pressed.",
+      "properties": {
+        "type": {
+          "const": "events:when_key_pressed"
+        },
+        "fields": {
+          "properties": {
+            "KEY": {
+              "type": "string",
+              "pattern": "^(any| |Arrow(Up|Down|Left|Right)|[a-z0-9])$",
+              "description": "\"any\", \" \" (space), an arrow key, a lowercase letter or a digit."
+            }
+          }
+        },
+        "inputs": {
+          "properties": {
+            "SUBSTACK": {
+              "$ref": "#/$defs/stack"
+            }
+          },
+          "additionalProperties": false
+        },
+        "next": false
+      }
+    },
+    "wait": {
+      "description": "Waits DURATION seconds.",
+      "properties": {
+        "type": {
+          "const": "controls:wait"
+        },
+        "inputs": {
+          "properties": {
+            "DURATION": {
+              "$ref": "#/$defs/num"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "repeat": {
+      "description": "Runs SUBSTACK TIMES times.",
+      "properties": {
+        "type": {
+          "const": "controls:repeat"
+        },
+        "inputs": {
+          "properties": {
+            "TIMES": {
+              "$ref": "#/$defs/num"
+            },
+            "SUBSTACK": {
+              "$ref": "#/$defs/stack"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "forever": {
+      "description": "Runs SUBSTACK again and again.",
+      "properties": {
+        "type": {
+          "const": "controls:forever"
+        },
+        "inputs": {
+          "properties": {
+            "SUBSTACK": {
+              "$ref": "#/$defs/stack"
+            }
+          },
+          "additionalProperties": false
+        },
+        "next": false
+      }
+    },
+    "if": {
+      "description": "Runs SUBSTACK if CONDITION is true.",
+      "properties": {
+        "type": {
+          "const": "controls:if"
+        },
+        "inputs": {
+          "properties": {
+            "CONDITION": {
+              "$ref": "#/$defs/bool"
+            },
+            "SUBSTACK": {
+              "$ref": "#/$defs/stack"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "ifElse": {
+      "description": "Runs SUBSTACK if CONDITION is true, else SUBSTACK2.",
+      "properties": {
+        "type": {
+          "const": "controls:if_else"
+        },
+        "inputs": {
+          "properties": {
+            "CONDITION": {
+              "$ref": "#/$defs/bool"
+            },
+            "SUBSTACK": {
+              "$ref": "#/$defs/stack"
+            },
+            "SUBSTACK2": {
+              "$ref": "#/$defs/stack"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "stop": {
+      "description": "Stops all scripts.",
+      "properties": {
+        "type": {
+          "const": "controls:stop"
+        },
+        "inputs": {
+          "additionalProperties": false
+        },
+        "next": false
+      }
+    },
+    "say": {
+      "description": "Shows TEXT in a speech bubble until the next say; an empty text hides it.",
+      "properties": {
+        "type": {
+          "const": "looks:say"
+        },
+        "inputs": {
+          "properties": {
+            "TEXT": {
+              "$ref": "#/$defs/txt"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "sayForSeconds": {
+      "description": "Shows TEXT for SECONDS seconds.",
+      "properties": {
+        "type": {
+          "const": "looks:say_for_seconds"
+        },
+        "inputs": {
+          "properties": {
+            "TEXT": {
+              "$ref": "#/$defs/txt"
+            },
+            "SECONDS": {
+              "$ref": "#/$defs/num"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "setColor": {
+      "description": "Shifts the sprite's hue by COLOR degrees from its own colors.",
+      "properties": {
+        "type": {
+          "const": "looks:set_color"
+        },
+        "inputs": {
+          "properties": {
+            "COLOR": {
+              "$ref": "#/$defs/num"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "setBackgroundColor": {
+      "description": "Sets the stage background.",
+      "properties": {
+        "type": {
+          "const": "looks:set_background_color"
+        },
+        "fields": {
+          "properties": {
+            "COLOR": {
+              "type": "string",
+              "description": "\"#rrggbb\", lowercase; default \"#ffffff\"."
+            }
+          }
+        },
+        "inputs": {
+          "additionalProperties": false
+        }
+      }
+    },
+    "move": {
+      "description": "Moves the sprite STEPS pixels in its direction.",
+      "properties": {
+        "type": {
+          "const": "motions:move"
+        },
+        "inputs": {
+          "properties": {
+            "STEPS": {
+              "$ref": "#/$defs/num"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "turn": {
+      "description": "rotate turns the sprite DEGREES clockwise; set_rotation sets its direction (0 right, 90 down).",
+      "properties": {
+        "type": {
+          "enum": [
+            "motions:rotate",
+            "motions:set_rotation"
+          ]
+        },
+        "inputs": {
+          "properties": {
+            "DEGREES": {
+              "$ref": "#/$defs/num"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "setX": {
+      "description": "Sets the sprite's x.",
+      "properties": {
+        "type": {
+          "const": "motions:set_x"
+        },
+        "inputs": {
+          "properties": {
+            "X": {
+              "$ref": "#/$defs/num"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "setY": {
+      "description": "Sets the sprite's y.",
+      "properties": {
+        "type": {
+          "const": "motions:set_y"
+        },
+        "inputs": {
+          "properties": {
+            "Y": {
+              "$ref": "#/$defs/num"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "setXY": {
+      "description": "Moves the sprite to (X, Y).",
+      "properties": {
+        "type": {
+          "const": "motions:set_xy"
+        },
+        "inputs": {
+          "properties": {
+            "X": {
+              "$ref": "#/$defs/num"
+            },
+            "Y": {
+              "$ref": "#/$defs/num"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "action": {
+      "description": "reset_timer sets the timer to 0; stop_all_sounds stops every sound.",
+      "properties": {
+        "type": {
+          "enum": [
+            "sensing:reset_timer",
+            "sounds:stop_all_sounds"
+          ]
+        },
+        "inputs": {
+          "additionalProperties": false
+        }
+      }
+    },
+    "playSound": {
+      "description": "Plays a sound; play_until_done waits for its end.",
+      "properties": {
+        "type": {
+          "enum": [
+            "sounds:play",
+            "sounds:play_until_done"
+          ]
+        },
+        "fields": {
+          "properties": {
+            "SOUND_MENU": {
+              "enum": [
+                "pop",
+                "success",
+                "failure"
+              ],
+              "description": "The sound."
+            }
+          }
+        },
+        "inputs": {
+          "additionalProperties": false
+        }
+      }
+    },
+    "setVariable": {
+      "description": "Sets VAR to VALUE.",
+      "properties": {
+        "type": {
+          "const": "variables_set"
+        },
+        "fields": {
+          "properties": {
+            "VAR": {
+              "$ref": "#/$defs/var"
+            }
+          }
+        },
+        "inputs": {
+          "properties": {
+            "VALUE": {
+              "$ref": "#/$defs/any"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "plainNumber": {
+      "description": "Number reporter: the sprite's x or y, or the seconds since Start or reset_timer.",
+      "properties": {
+        "type": {
+          "enum": [
+            "motions:get_x",
+            "motions:get_y",
+            "sensing:timer"
+          ]
+        },
+        "inputs": {
+          "additionalProperties": false
+        },
+        "next": false
+      }
+    },
+    "arithmetic": {
+      "description": "Number reporter: A + B, A − B, A × B, A ÷ B.",
+      "properties": {
+        "type": {
+          "enum": [
+            "operators:sum",
+            "operators:subtract",
+            "operators:multiply",
+            "operators:divide"
+          ]
+        },
+        "inputs": {
+          "properties": {
+            "A": {
+              "$ref": "#/$defs/num"
+            },
+            "B": {
+              "$ref": "#/$defs/num"
+            }
+          },
+          "additionalProperties": false
+        },
+        "next": false
+      }
+    },
+    "random": {
+      "description": "Number reporter: a random whole number from FROM to TO, both included.",
+      "properties": {
+        "type": {
+          "const": "operators:random"
+        },
+        "inputs": {
+          "properties": {
+            "FROM": {
+              "$ref": "#/$defs/num"
+            },
+            "TO": {
+              "$ref": "#/$defs/num"
+            }
+          },
+          "additionalProperties": false
+        },
+        "next": false
+      }
+    },
+    "absolute": {
+      "description": "Number reporter: |VALUE|.",
+      "properties": {
+        "type": {
+          "const": "operators:absolute"
+        },
+        "inputs": {
+          "properties": {
+            "VALUE": {
+              "$ref": "#/$defs/num"
+            }
+          },
+          "additionalProperties": false
+        },
+        "next": false
+      }
+    },
+    "compare": {
+      "description": "Boolean reporter: A < B, A > B, A = B.",
+      "properties": {
+        "type": {
+          "enum": [
+            "operators:smaller",
+            "operators:greater",
+            "operators:equal"
+          ]
+        },
+        "inputs": {
+          "properties": {
+            "A": {
+              "$ref": "#/$defs/num"
+            },
+            "B": {
+              "$ref": "#/$defs/num"
+            }
+          },
+          "additionalProperties": false
+        },
+        "next": false
+      }
+    },
+    "logic": {
+      "description": "Boolean reporter: A and B, A or B.",
+      "properties": {
+        "type": {
+          "enum": [
+            "operators:and",
+            "operators:or"
+          ]
+        },
+        "inputs": {
+          "properties": {
+            "A": {
+              "$ref": "#/$defs/bool"
+            },
+            "B": {
+              "$ref": "#/$defs/bool"
+            }
+          },
+          "additionalProperties": false
+        },
+        "next": false
+      }
+    },
+    "not": {
+      "description": "Boolean reporter: not A.",
+      "properties": {
+        "type": {
+          "const": "operators:not"
+        },
+        "inputs": {
+          "properties": {
+            "A": {
+              "$ref": "#/$defs/bool"
+            }
+          },
+          "additionalProperties": false
+        },
+        "next": false
+      }
+    },
+    "join": {
+      "description": "Text reporter: A and B joined.",
+      "properties": {
+        "type": {
+          "const": "operators:join"
+        },
+        "inputs": {
+          "properties": {
+            "A": {
+              "$ref": "#/$defs/txt"
+            },
+            "B": {
+              "$ref": "#/$defs/txt"
+            }
+          },
+          "additionalProperties": false
+        },
+        "next": false
+      }
+    },
+    "getVariable": {
+      "description": "Reporter: the value of VAR, 0 until set. Fits any value input, as a block, not a shadow.",
+      "properties": {
+        "type": {
+          "const": "variables_get"
+        },
+        "fields": {
+          "properties": {
+            "VAR": {
+              "$ref": "#/$defs/var"
+            }
+          }
+        },
+        "inputs": {
+          "additionalProperties": false
+        },
+        "next": false
+      }
+    },
+    "number": {
+      "description": "A number, as a shadow.",
+      "properties": {
+        "type": {
+          "const": "math:number"
+        },
+        "fields": {
+          "properties": {
+            "NUM": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "description": "The number; a numeric string also works."
+            }
+          }
+        },
+        "inputs": {
+          "additionalProperties": false
+        },
+        "next": false
+      }
+    },
+    "text": {
+      "description": "A text, as a shadow.",
+      "properties": {
+        "type": {
+          "const": "text:string"
+        },
+        "fields": {
+          "properties": {
+            "TEXT": {
+              "type": "string",
+              "description": "The text."
+            }
+          }
+        },
+        "inputs": {
+          "additionalProperties": false
+        },
+        "next": false
+      }
+    },
+    "statement": {
+      "$ref": "#/$defs/block",
+      "description": "A block that stacks, after next or in a SUBSTACK.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/wait"
+        },
+        {
+          "$ref": "#/$defs/repeat"
+        },
+        {
+          "$ref": "#/$defs/forever"
+        },
+        {
+          "$ref": "#/$defs/if"
+        },
+        {
+          "$ref": "#/$defs/ifElse"
+        },
+        {
+          "$ref": "#/$defs/stop"
+        },
+        {
+          "$ref": "#/$defs/say"
+        },
+        {
+          "$ref": "#/$defs/sayForSeconds"
+        },
+        {
+          "$ref": "#/$defs/setColor"
+        },
+        {
+          "$ref": "#/$defs/setBackgroundColor"
+        },
+        {
+          "$ref": "#/$defs/move"
+        },
+        {
+          "$ref": "#/$defs/turn"
+        },
+        {
+          "$ref": "#/$defs/setX"
+        },
+        {
+          "$ref": "#/$defs/setY"
+        },
+        {
+          "$ref": "#/$defs/setXY"
+        },
+        {
+          "$ref": "#/$defs/action"
+        },
+        {
+          "$ref": "#/$defs/playSound"
+        },
+        {
+          "$ref": "#/$defs/setVariable"
+        }
+      ]
+    },
+    "numberValue": {
+      "$ref": "#/$defs/block",
+      "description": "Fits a number input.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/plainNumber"
+        },
+        {
+          "$ref": "#/$defs/arithmetic"
+        },
+        {
+          "$ref": "#/$defs/random"
+        },
+        {
+          "$ref": "#/$defs/absolute"
+        },
+        {
+          "$ref": "#/$defs/getVariable"
+        },
+        {
+          "$ref": "#/$defs/number"
+        }
+      ]
+    },
+    "booleanValue": {
+      "$ref": "#/$defs/block",
+      "description": "Fits a condition.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/compare"
+        },
+        {
+          "$ref": "#/$defs/logic"
+        },
+        {
+          "$ref": "#/$defs/not"
+        },
+        {
+          "$ref": "#/$defs/getVariable"
+        }
+      ]
+    },
+    "textValue": {
+      "description": "Fits a text input.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/numberValue"
+        },
+        {
+          "$ref": "#/$defs/join"
+        },
+        {
+          "$ref": "#/$defs/text"
+        }
+      ]
+    },
+    "anyValue": {
+      "description": "Any reporter.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/textValue"
+        },
+        {
+          "$ref": "#/$defs/booleanValue"
+        }
+      ]
+    }
+  }
+}

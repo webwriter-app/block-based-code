@@ -1,6 +1,6 @@
 {
   "name": "@webwriter/block-based-code",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "description": "Build programs with visual blocks and run them in the browser.",
   "keywords": [
     "webwriter-widget",
@@ -193,6 +193,7 @@
     "./preview/mr": "./assets/preview-mr.mp4",
     "./preview/te": "./assets/preview-te.mp4",
     "./preview/th": "./assets/preview-th.mp4",
+    "./schemas/*": "./schemas/*",
     "./custom-elements.json": "./custom-elements.json"
   },
   "editingConfig": {

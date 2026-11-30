@@ -73,12 +73,13 @@ export class Editor extends LitElementWw {
     super.connectedCallback();
     this.resizeObserver.observe(this);
     this.editorApplication = new BlocklyApplication(this.readonly, this.selectedBlocks, this.msg, this.locale, this.catalog, this.registry);
+    // Blockly sizes each block from the computed font of its texts, which a detached workspace does not have.
+    this.renderRoot.appendChild(this.editorApplication.container);
     this.editorApplication.load(this.state);
     this.editorApplication.addEventListener("CHANGE", this.handleChange.bind(this));
     this.editorApplication.addEventListener("PROMPT", this.handlePrompt.bind(this));
     this.editorApplication.addEventListener("CONFIRM", this.handleConfirm.bind(this));
     this.editorApplication.addEventListener("ALERT", this.handleAlert.bind(this));
-    if (this.hasUpdated) this.renderRoot.appendChild(this.editorApplication.container);
     this.printAbort = new AbortController();
     window.addEventListener("beforeprint", this.fitForPrint, { signal: this.printAbort.signal });
     window.addEventListener("afterprint", this.restoreAfterPrint, { signal: this.printAbort.signal });
@@ -152,11 +153,6 @@ export class Editor extends LitElementWw {
     }
 
     return shouldUpdate;
-  }
-
-  protected firstUpdated(_changedProperties: PropertyValues): void {
-    super.firstUpdated(_changedProperties);
-    this.renderRoot.appendChild(this.editorApplication.container);
   }
 
   private handleResize(): void {

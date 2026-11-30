@@ -32,25 +32,26 @@ import { Permissions } from "@webwriter/lit/permissions";
 const NO_EDITOR_STATE = {};
 
 /**
- * Block-based programming on top of Blockly, inspired by Scratch. The blocks the author places in
- * the editor control a stage; the only stage type so far is a canvas drawn with PixiJS.
- * The program and the blocks offered to learners are kept in a JSON data block.
+ * A Scratch-like programming activity: learners snap blocks into scripts that move, turn, recolor
+ * and speak for a bunny sprite on an 800×600 canvas, then run them. Use it for tasks with a visible
+ * result: a program to complete, a bug to fix, a worked example to change.
  *
- * The editor and the stage sit side by side; below 560px of width they are stacked.
- * On paper the program is scaled to fit the editor view, the current picture of the stage and the program text are printed, and controls are hidden.
+ * Its content is one data block with the blocks the toolbox offers and the starting program. Without it,
+ * or when its text is not valid JSON, the program is empty and every block is offered.
  *
- * Conversions: the program is exported as JavaScript (`text/javascript`, the readable program) and as
- * JSON (`application/json`: the Blockly workspace and the blocks the toolbox offers); a JSON file of that shape is
- * imported. A `pre` element can be exported with the program text. The JavaScript export drops the layout
- * of the blocks and the toolbox selection; the JSON file keeps both.
+ * The editor and the stage sit side by side, stacked below 560px of width. On paper the whole program,
+ * the current picture of the stage and the program text are printed. The program exports as JavaScript,
+ * as a `pre` element and as JSON in the data block's format, which it also imports.
  *
- * Signals: `running` (boolean) is true while any part of the program runs; `code` (string) is the
- * readable program. The widget accepts no effects.
+ * @data {schemas/program.schema.json} - The blocks the toolbox offers and the program, in Blockly's JSON workspace format.
  *
  * @part application - The split view that holds the editor and the stage.
  * @part editor - The block editor.
  * @part stage - The stage that shows the result.
  * @part code - The generated program, shown on paper.
+ *
+ * @cssprop --ww-text-color - Text color of the widget frame (WebWriter theme); inherits by default.
+ * @cssprop --ww-font-family - Font of the widget frame (WebWriter theme); inherits by default.
  *
  * @fires optionschange - The blocks the stage offers are known, or the language changed.
  */
@@ -166,6 +167,14 @@ export class WebwriterBlockBasedCode extends LitElementWw {
     blocks: { label: (widget: { msg: MsgFn }) => widget.msg("Available Blocks"), collapsible: true },
   };
 
+  /** Signals that other widgets read as `#id[name]`. Their values are not stored in the document. */
+  static signals = {
+    /** True while any script of the program runs; false when all have ended or were stopped. */
+    running: { shape: "boolean", label: "Program running" },
+    /** The program as readable JavaScript, one function per hat block; empty while the program has no hat block. */
+    code: { shape: "string", label: "Program code" },
+  };
+
   /**
    * @inheritDoc
    */
@@ -194,18 +203,32 @@ export class WebwriterBlockBasedCode extends LitElementWw {
 
   readonly #code = signal("");
 
-  /** Read-only values for other widgets: whether the program runs, and the readable program. */
+  /** @internal The readable signals that `static signals` declares. */
   readonly signals = {
     running: computed(() => this.#running.get()),
     code: computed(() => this.#code.get()),
   };
 
+  /**
+   * Boolean; present locks the program for learners: no toolbox, and blocks cannot be added, moved,
+   * edited or deleted, but the stage still works: Start, Stop, Reset Stage, sprite clicks and keys.
+   * Absent (the default), learners change it freely.
+   * Authors can always edit it in WebWriter.
+   */
   @property({ type: Boolean, reflect: true, attribute: "read-only" })
   public accessor readOnly = false;
 
+  /**
+   * What the program controls. `canvas`, the default and only value: an 800×600 stage with one bunny
+   * sprite; the data block's schema gives its coordinates.
+   */
   @property({ type: String, reflect: true, attribute: "stage-type" })
-  public accessor stageType: StageType = StageType.CANVAS;
+  public accessor stageType: "canvas" = StageType.CANVAS;
 
+  /**
+   * The block ids the toolbox offers, kept as `usableBlocks` in the data block. Setting it drops ids the
+   * stage does not offer; null offers every block.
+   */
   get usableBlocks(): SelectedBlocks {
     const { usableBlocks } = this.#program.get();
     return Array.isArray(usableBlocks) ? usableBlocks : this.availableBlocks;
@@ -218,7 +241,7 @@ export class WebwriterBlockBasedCode extends LitElementWw {
     this.#program.set({ usableBlocks: selected });
   }
 
-  /** The options depend on the blocks the stage offers, so they cannot be static. */
+  /** Drawer controls for WebWriter: the read-only switch and a tree of the blocks the stage offers, built per instance because it depends on the stage. */
   get options() {
     const categories = new Map<string, { value: string; label: { _: string } }[]>();
     const messages = blockMessages(this.msg);
@@ -337,7 +360,10 @@ export class WebwriterBlockBasedCode extends LitElementWw {
     return pre;
   }
 
-  /** Checks a whole file, then returns the function that replaces the program. */
+  /**
+   * Checks a whole file in the data block's format, as `exportJson` writes it, then returns the function
+   * that replaces the program. Throws for invalid JSON, a missing `editorState` or unknown block types.
+   */
   public async importJson(file: File): Promise<() => void> {
     let data: { editorState?: unknown; usableBlocks?: unknown };
     try {
@@ -361,7 +387,8 @@ export class WebwriterBlockBasedCode extends LitElementWw {
     const usable = Array.isArray(data.usableBlocks)
       ? (data.usableBlocks as BlockTypes[]).filter((block) => this.availableBlocks.includes(block))
       : null;
-    return () => this.#program.set(usable ? { editorState: state as object, usableBlocks: usable } : { editorState: state as object });
+    // Forced, so that the import also replaces a data block the widget could not read.
+    return () => this.#program.set(usable ? { editorState: state as object, usableBlocks: usable } : { editorState: state as object }, { force: true });
   }
 
   /** Removes all blocks; the toolbox selection stays. */
