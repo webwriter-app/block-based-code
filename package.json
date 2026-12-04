@@ -1,6 +1,6 @@
 {
   "name": "@webwriter/block-based-code",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Build programs with visual blocks and run them in the browser.",
   "keywords": [
     "webwriter-widget",
