@@ -8,7 +8,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A Scratch-like programming activity: learners snap blocks into scripts that move, turn, recolor\nand speak for a bunny sprite on an 800×600 canvas, then run them. Use it for tasks with a visible\nresult: a program to complete, a bug to fix, a worked example to change.\n\nIts content is one data block with the blocks the toolbox offers and the starting program. Without it,\nor when its text is not valid JSON, the program is empty and every block is offered.\n\nThe editor and the stage sit side by side, stacked below 560px of width. On paper the whole program,\nthe current picture of the stage and the program text are printed. The program exports as JavaScript,\nas a `pre` element and as JSON in the data block's format, which it also imports.",
+          "description": "A Scratch 3 programming activity: learners snap Scratch blocks into scripts for a stage and its sprites, with\ncostumes, sounds, events, broadcasts, clones and the Pen and Music extensions, and run them with the green flag.\nUse it for tasks with a visible result: a program to complete, a bug to fix, a worked example to change.\n\nIts content is one data block with a whole Scratch 3 project (`.sb3`) as a data URL and, optionally, the blocks\nthe toolbox offers. Without a project the stage shows one sprite and no scripts. The project runs offline: the\nwidget loads nothing from any server. A project that cannot be read is not shown; a notice says why, and the\ndata block stays as it is.\n\nDocuments of the earlier block set (version 2: `editorState` with blocks for one bunny on an 800×600 canvas)\nstill open with that block set; the action \"Convert to Scratch project\" turns them into Scratch projects.\n\nThe editor and the stage sit side by side, stacked below 560px of width. On paper the scripts in view and the\ncurrent picture of the stage are printed. The project exports as `.sb3` and as JSON in the data block's format,\nand imports from both.",
           "name": "WebwriterBlockBasedCode",
           "cssProperties": [
             {
@@ -22,19 +22,23 @@
           ],
           "cssParts": [
             {
-              "description": "The split view that holds the editor and the stage.",
+              "description": "The split view that holds the editor and the stage (earlier block set).",
               "name": "application"
             },
             {
-              "description": "The block editor.",
+              "description": "The block editor (earlier block set).",
               "name": "editor"
             },
             {
-              "description": "The stage that shows the result.",
+              "description": "The stage that shows the result (earlier block set).",
               "name": "stage"
             },
             {
-              "description": "The generated program, shown on paper.",
+              "description": "The Scratch editor with its stage.",
+              "name": "project"
+            },
+            {
+              "description": "The generated program, shown on paper (earlier block set).",
               "name": "code"
             }
           ],
@@ -46,7 +50,7 @@
                 "text": "object"
               },
               "static": true,
-              "default": "{ \"webwriter-blocks-toolbar\": Toolbar, \"webwriter-blocks-toolbar-button\": ToolbarButton, \"webwriter-blocks-application\": Application, \"webwriter-blocks-editor\": Editor, \"webwriter-blocks-stage\": Stage, \"webwriter-blocks-help\": Help, }"
+              "default": "{ \"webwriter-blocks-toolbar\": Toolbar, \"webwriter-blocks-toolbar-button\": ToolbarButton, \"webwriter-blocks-application\": Application, \"webwriter-blocks-help\": Help, }"
             },
             {
               "kind": "field",
@@ -55,7 +59,7 @@
                 "text": "object"
               },
               "static": true,
-              "default": "{ \"application/json\": \"importJson\" }"
+              "default": "{ \"application/json\": \"importJson\", [SB3]: \"importProject\", \".sb3\": \"importProject\", }"
             },
             {
               "kind": "field",
@@ -64,7 +68,7 @@
                 "text": "object"
               },
               "static": true,
-              "default": "{ \"text/javascript\": \"exportJavaScript\", \"application/json\": \"exportJson\", pre: \"toPre\", }"
+              "default": "{ \"text/javascript\": \"exportJavaScript\", \"application/json\": \"exportJson\", [SB3]: \"exportProject\", pre: \"toPre\", }"
             },
             {
               "kind": "field",
@@ -73,7 +77,7 @@
                 "text": "object"
               },
               "static": true,
-              "default": "{ clearProgram: { label: (widget: { msg: MsgFn }) => widget.msg(\"Clear program\"), confirm: (widget: { msg: MsgFn }) => widget.msg(\"Remove all blocks from the program?\"), intent: \"danger\" as const, }, }"
+              "default": "{ loadProject: { label: (widget: { msg: MsgFn }) => widget.msg(\"Load Scratch project (.sb3)\"), input: { type: \"file\" as const, accept: \".sb3,application/x.scratch.sb3\" }, }, convertToScratch: { label: (widget: { msg: MsgFn }) => widget.msg(\"Convert to Scratch project\"), confirm: (widget: { msg: MsgFn }) => widget.msg(\"Turn this program into a Scratch 3 project? Afterwards it opens with the Scratch blocks; blocks without a Scratch counterpart are dropped.\"), hidden: (widget: WebwriterBlockBasedCode) => widget.mode !== \"legacy\", }, clearProgram: { label: (widget: { msg: MsgFn }) => widget.msg(\"Clear program\"), confirm: (widget: { msg: MsgFn }) => widget.msg(\"Remove all blocks from the program?\"), intent: \"danger\" as const, }, }"
             },
             {
               "kind": "field",
@@ -115,7 +119,7 @@
               },
               "privacy": "public",
               "default": "false",
-              "description": "Boolean; present locks the program for learners: no toolbox, and blocks cannot be added, moved,\nedited or deleted, but the stage still works: Start, Stop, Reset Stage, sprite clicks and keys.\nAbsent (the default), learners change it freely.\nAuthors can always edit it in WebWriter.",
+              "description": "Boolean; present locks the program for learners: no toolbox, and blocks, sprites, costumes and sounds cannot be\nadded, moved, edited or deleted, but the stage still works: the green flag, Stop, sprite clicks and keys.\nAbsent (the default), learners change it freely.\nAuthors can always edit it in WebWriter.",
               "attribute": "read-only",
               "reflects": true
             },
@@ -126,7 +130,8 @@
                 "text": "\"canvas\""
               },
               "privacy": "public",
-              "description": "What the program controls. `canvas`, the default and only value: an 800×600 stage with one bunny\nsprite; the data block's schema gives its coordinates.",
+              "default": "\"canvas\"",
+              "description": "What a program of the earlier block set controls. `canvas`, the default and only value: an 800×600 stage with\none bunny sprite. Scratch projects ignore it.",
               "attribute": "stage-type",
               "reflects": true
             },
@@ -134,14 +139,24 @@
               "kind": "field",
               "name": "usableBlocks",
               "type": {
-                "text": "SelectedBlocks"
+                "text": "string[]"
               },
-              "description": "The block ids the toolbox offers, kept as `usableBlocks` in the data block. Setting it drops ids the\nstage does not offer; null offers every block."
+              "description": "The block ids the toolbox offers, kept as `usableBlocks` in the data block. Setting it drops ids the\nblock set does not offer; null offers every block."
+            },
+            {
+              "kind": "field",
+              "name": "mode",
+              "type": {
+                "text": "Mode | null"
+              },
+              "privacy": "public",
+              "default": "null",
+              "description": "The block set of the data block; null until it is known."
             },
             {
               "kind": "field",
               "name": "options",
-              "description": "Drawer controls for WebWriter: the read-only switch and a tree of the blocks the stage offers, built per instance because it depends on the stage.",
+              "description": "Drawer controls for WebWriter: the read-only switch and a tree of the blocks the block set offers.",
               "readonly": true
             },
             {
@@ -153,7 +168,7 @@
                   "text": "File | null"
                 }
               },
-              "description": "The readable program as a JavaScript file; null while there are no blocks."
+              "description": "The readable program as a JavaScript file (earlier block set); null while there are no blocks or for Scratch projects."
             },
             {
               "kind": "method",
@@ -161,10 +176,21 @@
               "privacy": "public",
               "return": {
                 "type": {
-                  "text": "File"
+                  "text": "File | Promise<File>"
                 }
               },
-              "description": "The workspace and the toolbox selection as a JSON file."
+              "description": "The data block's content as a JSON file; for a Scratch project once the project is saved."
+            },
+            {
+              "kind": "method",
+              "name": "exportProject",
+              "privacy": "public",
+              "return": {
+                "type": {
+                  "text": "Promise<File>"
+                }
+              },
+              "description": "The project as a Scratch 3 file; a program of the earlier block set is converted first."
             },
             {
               "kind": "method",
@@ -175,7 +201,45 @@
                   "text": "HTMLElement | null"
                 }
               },
-              "description": "A `pre` element with the readable program; null while there are no blocks."
+              "description": "A `pre` element with the readable program (earlier block set); null while there are no blocks or for Scratch projects."
+            },
+            {
+              "kind": "method",
+              "name": "importProject",
+              "privacy": "public",
+              "return": {
+                "type": {
+                  "text": "Promise<() => void>"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "file",
+                  "type": {
+                    "text": "File"
+                  }
+                }
+              ],
+              "description": "Checks a `.sb3` file, then returns the function that makes it the widget's project. Throws for files that\nare not Scratch 3 projects. The blocks the toolbox offers stay as they are."
+            },
+            {
+              "kind": "method",
+              "name": "loadProject",
+              "privacy": "public",
+              "return": {
+                "type": {
+                  "text": "Promise<void>"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "files",
+                  "type": {
+                    "text": "File[]"
+                  }
+                }
+              ],
+              "description": "The action \"Load Scratch project\": replaces the project with a `.sb3` file."
             },
             {
               "kind": "method",
@@ -194,7 +258,7 @@
                   }
                 }
               ],
-              "description": "Checks a whole file in the data block's format, as `exportJson` writes it, then returns the function\nthat replaces the program. Throws for invalid JSON, a missing `editorState` or unknown block types."
+              "description": "Checks a whole file in the data block's format, as `exportJson` writes it, then returns the function\nthat replaces the program. Throws for invalid JSON, a missing program or unknown block types.\nA program of the earlier block set imported into a Scratch project is converted to Scratch."
             },
             {
               "kind": "method",
@@ -205,7 +269,18 @@
                   "text": "void"
                 }
               },
-              "description": "Removes all blocks; the toolbox selection stays."
+              "description": "Removes all blocks; sprites, costumes, sounds and the toolbox selection stay."
+            },
+            {
+              "kind": "method",
+              "name": "convertToScratch",
+              "privacy": "public",
+              "return": {
+                "type": {
+                  "text": "Promise<void>"
+                }
+              },
+              "description": "The action \"Convert to Scratch project\": turns a program of the earlier block set into a Scratch 3 project."
             }
           ],
           "events": [
@@ -214,7 +289,7 @@
               "type": {
                 "text": "Event"
               },
-              "description": "The blocks the stage offers are known, or the language changed."
+              "description": "The blocks the toolbox can offer are known, or the language changed."
             }
           ],
           "attributes": [
@@ -224,7 +299,7 @@
                 "text": "boolean"
               },
               "default": "false",
-              "description": "Boolean; present locks the program for learners: no toolbox, and blocks cannot be added, moved,\nedited or deleted, but the stage still works: Start, Stop, Reset Stage, sprite clicks and keys.\nAbsent (the default), learners change it freely.\nAuthors can always edit it in WebWriter.",
+              "description": "Boolean; present locks the program for learners: no toolbox, and blocks, sprites, costumes and sounds cannot be\nadded, moved, edited or deleted, but the stage still works: the green flag, Stop, sprite clicks and keys.\nAbsent (the default), learners change it freely.\nAuthors can always edit it in WebWriter.",
               "fieldName": "readOnly"
             },
             {
@@ -232,7 +307,8 @@
               "type": {
                 "text": "\"canvas\""
               },
-              "description": "What the program controls. `canvas`, the default and only value: an 800×600 stage with one bunny\nsprite; the data block's schema gives its coordinates.",
+              "default": "\"canvas\"",
+              "description": "What a program of the earlier block set controls. `canvas`, the default and only value: an 800×600 stage with\none bunny sprite. Scratch projects ignore it.",
               "fieldName": "stageType"
             }
           ],
@@ -249,69 +325,212 @@
             {
               "name": "code",
               "shape": "string",
-              "description": "The program as readable JavaScript, one function per hat block; empty while the program has no hat block."
+              "description": "The program as readable JavaScript, one function per hat block (earlier block set only); empty otherwise."
             }
           ],
           "dataBlocks": [
             {
               "schema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "$id": "https://cdn.jsdelivr.net/npm/@webwriter/block-based-code@2/schemas/program.schema.json",
+                "$id": "https://cdn.jsdelivr.net/npm/@webwriter/block-based-code@3/schemas/program.schema.json",
                 "title": "Block program",
-                "description": "The toolbox and the program of a <webwriter-block-based-code>. {} is an empty program with every block offered, and so is text that is not valid JSON. The stage is 800×600 pixels, origin top left, y downward; the sprite, 100×100 pixels, is placed by its centre and starts at (400, 300) facing right (direction 0). Angles are degrees, times seconds.",
+                "description": "The content of a <webwriter-block-based-code>: a Scratch 3 project and the blocks the toolbox offers. Without `project` (and without `editorState`) the widget shows a stage with one sprite and no scripts; text that is not valid JSON is shown the same way and is never overwritten. A data block with `editorState` and without `project` is a program of the earlier block set (version 2): an 800×600 stage, origin top left, y downward, with one 100×100 sprite that starts at (400, 300) facing right (direction 0); such programs keep working and can be converted to Scratch.",
                 "type": "object",
                 "properties": {
+                  "project": {
+                    "description": "The whole Scratch 3 project: a data URL of the .sb3 file (`data:application/x.scratch.sb3;base64,…`, at most 10 MB), the form the widget writes; or the text of its project.json as a data URL (`data:application/json;base64,…`) or as an object, whose costumes and sounds are then missing and shown as placeholders. Scratch 2 (.sb2) and Scratch 1 projects are not read. The widget rewrites it after each change in the editor, as a .sb3 data URL; it never writes it when a project only loads or runs. A value it cannot read is kept as it is and a notice is shown instead of the editor.",
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^data:[^,]*,"
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "targets"
+                        ],
+                        "properties": {
+                          "targets": {
+                            "type": "array",
+                            "minItems": 1
+                          },
+                          "meta": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    ]
+                  },
                   "usableBlocks": {
                     "type": "array",
-                    "description": "The blocks the toolbox offers. Categories appear in the order of their first id; \"variables\" (set and get blocks) always comes last. Include the hats the task needs, or a deleted one cannot be rebuilt. Without the key every block is offered; [] offers none.",
+                    "description": "The blocks the toolbox offers. For Scratch projects: block opcodes as Scratch names them (such as \"motion_movesteps\"), \"variables\" and \"lists\" for the blocks of the Variables category, \"myBlocks\" for My Blocks, and \"pen\" and \"music\" for the extensions the learner may add. For programs of the earlier block set: its ids (such as \"motions:move\"); categories appear in the order of their first id, \"variables\" (set and get blocks) always comes last, and converting the program to Scratch turns them into the matching opcodes. Include the hats the task needs, or a deleted one cannot be rebuilt. Without the key every block is offered; [] offers none. Blocks a project already uses stay in its scripts either way.",
                     "items": {
-                      "enum": [
-                        "events:when_start_clicked",
-                        "events:when_sprite_clicked",
-                        "events:when_key_pressed",
-                        "controls:wait",
-                        "controls:repeat",
-                        "controls:forever",
-                        "controls:if",
-                        "controls:if_else",
-                        "controls:stop",
-                        "operators:sum",
-                        "operators:subtract",
-                        "operators:multiply",
-                        "operators:divide",
-                        "operators:random",
-                        "operators:greater",
-                        "operators:smaller",
-                        "operators:equal",
-                        "operators:and",
-                        "operators:or",
-                        "operators:not",
-                        "operators:join",
-                        "operators:absolute",
-                        "motions:move",
-                        "motions:rotate",
-                        "motions:set_rotation",
-                        "motions:set_x",
-                        "motions:set_y",
-                        "motions:set_xy",
-                        "motions:get_x",
-                        "motions:get_y",
-                        "looks:say",
-                        "looks:say_for_seconds",
-                        "looks:set_color",
-                        "looks:set_background_color",
-                        "sensing:timer",
-                        "sensing:reset_timer",
-                        "sounds:play",
-                        "sounds:play_until_done",
-                        "sounds:stop_all_sounds",
-                        "variables"
+                      "anyOf": [
+                        {
+                          "description": "A Scratch toolbox entry.",
+                          "enum": [
+                            "motion_movesteps",
+                            "motion_turnright",
+                            "motion_turnleft",
+                            "motion_goto",
+                            "motion_gotoxy",
+                            "motion_glideto",
+                            "motion_glidesecstoxy",
+                            "motion_pointindirection",
+                            "motion_pointtowards",
+                            "motion_changexby",
+                            "motion_setx",
+                            "motion_changeyby",
+                            "motion_sety",
+                            "motion_ifonedgebounce",
+                            "motion_setrotationstyle",
+                            "motion_xposition",
+                            "motion_yposition",
+                            "motion_direction",
+                            "looks_sayforsecs",
+                            "looks_say",
+                            "looks_thinkforsecs",
+                            "looks_think",
+                            "looks_switchcostumeto",
+                            "looks_nextcostume",
+                            "looks_switchbackdropto",
+                            "looks_switchbackdroptoandwait",
+                            "looks_nextbackdrop",
+                            "looks_changesizeby",
+                            "looks_setsizeto",
+                            "looks_changeeffectby",
+                            "looks_seteffectto",
+                            "looks_cleargraphiceffects",
+                            "looks_show",
+                            "looks_hide",
+                            "looks_gotofrontback",
+                            "looks_goforwardbackwardlayers",
+                            "looks_costumenumbername",
+                            "looks_backdropnumbername",
+                            "looks_size",
+                            "sound_playuntildone",
+                            "sound_play",
+                            "sound_stopallsounds",
+                            "sound_changeeffectby",
+                            "sound_seteffectto",
+                            "sound_cleareffects",
+                            "sound_changevolumeby",
+                            "sound_setvolumeto",
+                            "sound_volume",
+                            "event_whenflagclicked",
+                            "event_whenkeypressed",
+                            "event_whenthisspriteclicked",
+                            "event_whenstageclicked",
+                            "event_whenbackdropswitchesto",
+                            "event_whengreaterthan",
+                            "event_whenbroadcastreceived",
+                            "event_broadcast",
+                            "event_broadcastandwait",
+                            "control_wait",
+                            "control_repeat",
+                            "control_forever",
+                            "control_if",
+                            "control_if_else",
+                            "control_wait_until",
+                            "control_repeat_until",
+                            "control_stop",
+                            "control_start_as_clone",
+                            "control_create_clone_of",
+                            "control_delete_this_clone",
+                            "sensing_touchingobject",
+                            "sensing_touchingcolor",
+                            "sensing_coloristouchingcolor",
+                            "sensing_distanceto",
+                            "sensing_askandwait",
+                            "sensing_answer",
+                            "sensing_keypressed",
+                            "sensing_mousedown",
+                            "sensing_mousex",
+                            "sensing_mousey",
+                            "sensing_setdragmode",
+                            "sensing_loudness",
+                            "sensing_timer",
+                            "sensing_resettimer",
+                            "sensing_of",
+                            "sensing_current",
+                            "sensing_dayssince2000",
+                            "sensing_username",
+                            "operator_add",
+                            "operator_subtract",
+                            "operator_multiply",
+                            "operator_divide",
+                            "operator_random",
+                            "operator_gt",
+                            "operator_lt",
+                            "operator_equals",
+                            "operator_and",
+                            "operator_or",
+                            "operator_not",
+                            "operator_join",
+                            "operator_letter_of",
+                            "operator_length",
+                            "operator_contains",
+                            "operator_mod",
+                            "operator_round",
+                            "operator_mathop",
+                            "variables",
+                            "lists",
+                            "myBlocks",
+                            "pen",
+                            "music"
+                          ]
+                        },
+                        {
+                          "description": "A block of the earlier block set (version 2).",
+                          "enum": [
+                            "events:when_start_clicked",
+                            "events:when_sprite_clicked",
+                            "events:when_key_pressed",
+                            "controls:wait",
+                            "controls:repeat",
+                            "controls:forever",
+                            "controls:if",
+                            "controls:if_else",
+                            "controls:stop",
+                            "operators:sum",
+                            "operators:subtract",
+                            "operators:multiply",
+                            "operators:divide",
+                            "operators:random",
+                            "operators:greater",
+                            "operators:smaller",
+                            "operators:equal",
+                            "operators:and",
+                            "operators:or",
+                            "operators:not",
+                            "operators:join",
+                            "operators:absolute",
+                            "motions:move",
+                            "motions:rotate",
+                            "motions:set_rotation",
+                            "motions:set_x",
+                            "motions:set_y",
+                            "motions:set_xy",
+                            "motions:get_x",
+                            "motions:get_y",
+                            "looks:say",
+                            "looks:say_for_seconds",
+                            "looks:set_color",
+                            "looks:set_background_color",
+                            "sensing:timer",
+                            "sensing:reset_timer",
+                            "sounds:play",
+                            "sounds:play_until_done",
+                            "sounds:stop_all_sounds",
+                            "variables"
+                          ]
+                        }
                       ]
                     }
                   },
                   "editorState": {
                     "type": "object",
-                    "description": "The program, in Blockly's JSON workspace format, where each block nests inside the block before it or around it. Write it indented, one level per line, so that each closing brace sits under the line that opened it: one brace too many or too few makes the whole data block unreadable. The widget writes it back on every change.",
+                    "description": "A program of the earlier block set (version 2), in Blockly's JSON workspace format, where each block nests inside the block before it or around it. Only read when `project` is absent; new widgets write `project` instead. Write it indented, one level per line, so that each closing brace sits under the line that opened it: one brace too many or too few makes the whole data block unreadable. The widget writes it back on every change.",
                     "properties": {
                       "blocks": {
                         "type": "object",
@@ -1255,7 +1474,7 @@
                   }
                 }
               },
-              "description": "The blocks the toolbox offers and the program, in Blockly's JSON workspace format."
+              "description": "The Scratch 3 project as a data URL and the blocks the toolbox offers; or a program of the earlier block set."
             }
           ],
           "tagName": "webwriter-block-based-code",

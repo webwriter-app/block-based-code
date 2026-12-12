@@ -330,9 +330,229 @@
   <source>Stage</source>
   <target>Palco</target>
 </trans-unit>
-<trans-unit id="s1b70c81c0add3714">
-  <source>Choose the type of stage</source>
-  <target>Escolha o tipo de palco</target>
+<trans-unit id="saa76eee5af29def0">
+  <source>Some costumes or sounds are missing from the file; placeholders replace them: {files}</source>
+  <target>Faltam fantasias ou sons no arquivo; marcadores os substituem: {files}</target>
+</trans-unit>
+<trans-unit id="sd2800c1669a3e5fd">
+  <source>This browser cannot draw the stage (WebGL is off). Scripts still run.</source>
+  <target>Este navegador não consegue desenhar o palco (o WebGL está desativado). Os scripts rodam mesmo assim.</target>
+</trans-unit>
+<trans-unit id="s64a154a957292168">
+  <source>This project uses the extension “{name}”, which cannot run here. The project was not loaded.</source>
+  <target>Este projeto usa a extensão “{name}”, que não pode rodar aqui. O projeto não foi carregado.</target>
+</trans-unit>
+<trans-unit id="sa74a75956ba92302">
+  <source>This Scratch project could not be loaded.</source>
+  <target>Não foi possível carregar este projeto do Scratch.</target>
+</trans-unit>
+<trans-unit id="s00726ec881470b9e">
+  <source>The project is larger than the widget accepts (10 MB).</source>
+  <target>O projeto é maior do que o widget aceita (10 MB).</target>
+</trans-unit>
+<trans-unit id="sa3764b484762d003">
+  <source>Only Scratch 3 projects (.sb3) can be loaded. Open older projects in Scratch 3 and save them again.</source>
+  <target>Só é possível carregar projetos do Scratch 3 (.sb3). Abra projetos mais antigos no Scratch 3 e salve-os novamente.</target>
+</trans-unit>
+<trans-unit id="s194997aafc661261">
+  <source>The file is not a Scratch 3 project (.sb3).</source>
+  <target>O arquivo não é um projeto do Scratch 3 (.sb3).</target>
+</trans-unit>
+<trans-unit id="sbd1ed6db0d27afbf">
+  <source>The extension “{name}” needs an internet service and is turned off here: its blocks do nothing.</source>
+  <target>A extensão “{name}” precisa de um serviço de internet e está desativada aqui: seus blocos não fazem nada.</target>
+</trans-unit>
+<trans-unit id="sa31d806c23458e5d">
+  <source>The extension “{name}” uses the camera, which stays off here.</source>
+  <target>A extensão “{name}” usa a câmera, que permanece desligada aqui.</target>
+</trans-unit>
+<trans-unit id="sdbb2964e713e5bbe">
+  <source>The extension “{name}” needs a connected device, which cannot be connected here.</source>
+  <target>A extensão “{name}” precisa de um dispositivo conectado, que não pode ser conectado aqui.</target>
+</trans-unit>
+<trans-unit id="s17b4ba3889b3238b">
+  <source>The file is not a Scratch 3 sprite (.sprite3).</source>
+  <target>O arquivo não é um ator do Scratch 3 (.sprite3).</target>
+</trans-unit>
+<trans-unit id="s5096a90506422063">
+  <source>Delete the sprite “{name}” with its scripts, costumes and sounds?</source>
+  <target>Excluir o ator “{name}” com seus scripts, fantasias e sons?</target>
+</trans-unit>
+<trans-unit id="s71d6e93ca4ac4991">
+  <source>“{name}” could not be added as a costume.</source>
+  <target>Não foi possível adicionar “{name}” como fantasia.</target>
+</trans-unit>
+<trans-unit id="s28667137167ad1da">
+  <source>“{name}” could not be added as a sound.</source>
+  <target>Não foi possível adicionar “{name}” como som.</target>
+</trans-unit>
+<trans-unit id="seb9b5219d2d1d8b5">
+  <source>Make a Block</source>
+  <target>Criar um bloco</target>
+</trans-unit>
+<trans-unit id="sb85774dc5d18ff0f">
+  <source>Confirm</source>
+  <target>Confirmar</target>
+</trans-unit>
+<trans-unit id="s6686fcc6d2c8f0bd">
+  <source>Note</source>
+  <target>Observação</target>
+</trans-unit>
+<trans-unit id="s596afe0ecc9bedc9">
+  <source>For all sprites</source>
+  <target>Para todos os atores</target>
+</trans-unit>
+<trans-unit id="s37a213e84915c8d1">
+  <source>For this sprite only</source>
+  <target>Apenas para este ator</target>
+</trans-unit>
+<trans-unit id="s97ae476698dba24d">
+  <source>Add an input (number or text)</source>
+  <target>Adicionar uma entrada (número ou texto)</target>
+</trans-unit>
+<trans-unit id="s570db9a54768fd64">
+  <source>Add an input (boolean)</source>
+  <target>Adicionar uma entrada (booleano)</target>
+</trans-unit>
+<trans-unit id="s3bb61a7159d5279d">
+  <source>Add a label</source>
+  <target>Adicionar um rótulo</target>
+</trans-unit>
+<trans-unit id="s1a71f6ebd0663079">
+  <source>Run without screen refresh</source>
+  <target>Executar sem atualizar a tela</target>
+</trans-unit>
+<trans-unit id="sea11573f1af59eb5">
+  <source>length</source>
+  <target>comprimento</target>
+</trans-unit>
+<trans-unit id="sae1c7f13b7c0c47f">
+  <source>Start</source>
+  <target>Iniciar</target>
+</trans-unit>
+<trans-unit id="sd9ad53251f2330a5">
+  <source>Stop</source>
+  <target>Parar</target>
+</trans-unit>
+<trans-unit id="sa6a92648588602bf">
+  <source>Answer</source>
+  <target>Resposta</target>
+</trans-unit>
+<trans-unit id="sc5b48c239e4acb5d">
+  <source>Loading the project…</source>
+  <target>Carregando o projeto…</target>
+</trans-unit>
+<trans-unit id="s4a140b5afbe5cd5d">
+  <source>Sprites</source>
+  <target>Atores</target>
+</trans-unit>
+<trans-unit id="s93fc36276788924c">
+  <source>Backdrops</source>
+  <target>Cenários</target>
+</trans-unit>
+<trans-unit id="sb1082caea8b96366">
+  <source>Costumes</source>
+  <target>Fantasias</target>
+</trans-unit>
+<trans-unit id="s40e640d73cbe939a">
+  <source>New sprite</source>
+  <target>Novo ator</target>
+</trans-unit>
+<trans-unit id="s541b1f81babe7e0d">
+  <source>Upload sprite</source>
+  <target>Enviar ator</target>
+</trans-unit>
+<trans-unit id="sf3a16a24b24eccdc">
+  <source>Sprite</source>
+  <target>Ator</target>
+</trans-unit>
+<trans-unit id="s78789724e789221c">
+  <source>Size</source>
+  <target>Tamanho</target>
+</trans-unit>
+<trans-unit id="sd23ee5e66df8400a">
+  <source>Direction</source>
+  <target>Direção</target>
+</trans-unit>
+<trans-unit id="s716a6024e3fe999c">
+  <source>Show</source>
+  <target>Mostrar</target>
+</trans-unit>
+<trans-unit id="sa2e0cc9ebd5bccd8">
+  <source>Draggable when the project runs</source>
+  <target>Arrastável enquanto o projeto roda</target>
+</trans-unit>
+<trans-unit id="s9d004543c4cc86f7">
+  <source>Backdrop</source>
+  <target>Cenário</target>
+</trans-unit>
+<trans-unit id="sbdf0a4e135f12071">
+  <source>Costume</source>
+  <target>Fantasia</target>
+</trans-unit>
+<trans-unit id="se8fe0864e259c846">
+  <source>Upload backdrop</source>
+  <target>Enviar cenário</target>
+</trans-unit>
+<trans-unit id="s2934971dfc71cb9a">
+  <source>Upload costume</source>
+  <target>Enviar fantasia</target>
+</trans-unit>
+<trans-unit id="s27b7a949d46a49ab">
+  <source>Upload sound</source>
+  <target>Enviar som</target>
+</trans-unit>
+<trans-unit id="s2593d0c70a1c5074">
+  <source>Sound</source>
+  <target>Som</target>
+</trans-unit>
+<trans-unit id="scd105819b5a10243">
+  <source>Play</source>
+  <target>Tocar</target>
+</trans-unit>
+<trans-unit id="s3d75c494d93c5661">
+  <source>Add extension</source>
+  <target>Adicionar extensão</target>
+</trans-unit>
+<trans-unit id="s5a08d90bb1fdbb15">
+  <source>Load Scratch project (.sb3)</source>
+  <target>Carregar projeto do Scratch (.sb3)</target>
+</trans-unit>
+<trans-unit id="sb372f0bb07ad2a86">
+  <source>Convert to Scratch project</source>
+  <target>Converter em projeto do Scratch</target>
+</trans-unit>
+<trans-unit id="s6a0c2ef8d7123001">
+  <source>Turn this program into a Scratch 3 project? Afterwards it opens with the Scratch blocks; blocks without a Scratch counterpart are dropped.</source>
+  <target>Transformar este programa em um projeto do Scratch 3? Depois ele abre com os blocos do Scratch; blocos sem equivalente no Scratch são removidos.</target>
+</trans-unit>
+<trans-unit id="se855e5b585519e56">
+  <source>Lists</source>
+  <target>Listas</target>
+</trans-unit>
+<trans-unit id="s16a913eb318eb617">
+  <source>My Blocks</source>
+  <target>Meus blocos</target>
+</trans-unit>
+<trans-unit id="s9698888cf053484b">
+  <source>Extensions</source>
+  <target>Extensões</target>
+</trans-unit>
+<trans-unit id="s27ed856a4743bc35">
+  <source>The project is larger than 10 MB, so the latest changes are not saved. Remove large costumes or sounds.</source>
+  <target>O projeto tem mais de 10 MB, por isso as últimas alterações não são salvas. Remova fantasias ou sons grandes.</target>
+</trans-unit>
+<trans-unit id="s188d8019c77b396e">
+  <source>The data block is kept as it is.</source>
+  <target>O bloco de dados permanece como está.</target>
+</trans-unit>
+<trans-unit id="s167e0158c33ed145">
+  <source>The data block could not be read, so changes are not saved.</source>
+  <target>Não foi possível ler o bloco de dados, por isso as alterações não são salvas.</target>
+</trans-unit>
+<trans-unit id="s6ebc9bd6feae62a3">
+  <source>Loading…</source>
+  <target>Carregando…</target>
 </trans-unit>
 </body>
 </file>

@@ -330,9 +330,173 @@
   <source>Stage</source>
   <target>Escenari</target>
 </trans-unit>
-<trans-unit id="s1b70c81c0add3714">
-  <source>Choose the type of stage</source>
-  <target>Tria el tipus d'escenari</target>
+<trans-unit id="saa76eee5af29def0">
+  <source>Some costumes or sounds are missing from the file; placeholders replace them: {files}</source>
+</trans-unit>
+<trans-unit id="sd2800c1669a3e5fd">
+  <source>This browser cannot draw the stage (WebGL is off). Scripts still run.</source>
+</trans-unit>
+<trans-unit id="s64a154a957292168">
+  <source>This project uses the extension “{name}”, which cannot run here. The project was not loaded.</source>
+</trans-unit>
+<trans-unit id="sa74a75956ba92302">
+  <source>This Scratch project could not be loaded.</source>
+</trans-unit>
+<trans-unit id="s00726ec881470b9e">
+  <source>The project is larger than the widget accepts (10 MB).</source>
+</trans-unit>
+<trans-unit id="sa3764b484762d003">
+  <source>Only Scratch 3 projects (.sb3) can be loaded. Open older projects in Scratch 3 and save them again.</source>
+</trans-unit>
+<trans-unit id="s194997aafc661261">
+  <source>The file is not a Scratch 3 project (.sb3).</source>
+</trans-unit>
+<trans-unit id="sbd1ed6db0d27afbf">
+  <source>The extension “{name}” needs an internet service and is turned off here: its blocks do nothing.</source>
+</trans-unit>
+<trans-unit id="sa31d806c23458e5d">
+  <source>The extension “{name}” uses the camera, which stays off here.</source>
+</trans-unit>
+<trans-unit id="sdbb2964e713e5bbe">
+  <source>The extension “{name}” needs a connected device, which cannot be connected here.</source>
+</trans-unit>
+<trans-unit id="s17b4ba3889b3238b">
+  <source>The file is not a Scratch 3 sprite (.sprite3).</source>
+</trans-unit>
+<trans-unit id="s5096a90506422063">
+  <source>Delete the sprite “{name}” with its scripts, costumes and sounds?</source>
+</trans-unit>
+<trans-unit id="s71d6e93ca4ac4991">
+  <source>“{name}” could not be added as a costume.</source>
+</trans-unit>
+<trans-unit id="s28667137167ad1da">
+  <source>“{name}” could not be added as a sound.</source>
+</trans-unit>
+<trans-unit id="seb9b5219d2d1d8b5">
+  <source>Make a Block</source>
+</trans-unit>
+<trans-unit id="sb85774dc5d18ff0f">
+  <source>Confirm</source>
+</trans-unit>
+<trans-unit id="s6686fcc6d2c8f0bd">
+  <source>Note</source>
+</trans-unit>
+<trans-unit id="s596afe0ecc9bedc9">
+  <source>For all sprites</source>
+</trans-unit>
+<trans-unit id="s37a213e84915c8d1">
+  <source>For this sprite only</source>
+</trans-unit>
+<trans-unit id="s97ae476698dba24d">
+  <source>Add an input (number or text)</source>
+</trans-unit>
+<trans-unit id="s570db9a54768fd64">
+  <source>Add an input (boolean)</source>
+</trans-unit>
+<trans-unit id="s3bb61a7159d5279d">
+  <source>Add a label</source>
+</trans-unit>
+<trans-unit id="s1a71f6ebd0663079">
+  <source>Run without screen refresh</source>
+</trans-unit>
+<trans-unit id="sea11573f1af59eb5">
+  <source>length</source>
+</trans-unit>
+<trans-unit id="sae1c7f13b7c0c47f">
+  <source>Start</source>
+</trans-unit>
+<trans-unit id="sd9ad53251f2330a5">
+  <source>Stop</source>
+</trans-unit>
+<trans-unit id="sa6a92648588602bf">
+  <source>Answer</source>
+</trans-unit>
+<trans-unit id="sc5b48c239e4acb5d">
+  <source>Loading the project…</source>
+</trans-unit>
+<trans-unit id="s4a140b5afbe5cd5d">
+  <source>Sprites</source>
+</trans-unit>
+<trans-unit id="s93fc36276788924c">
+  <source>Backdrops</source>
+</trans-unit>
+<trans-unit id="sb1082caea8b96366">
+  <source>Costumes</source>
+</trans-unit>
+<trans-unit id="s40e640d73cbe939a">
+  <source>New sprite</source>
+</trans-unit>
+<trans-unit id="s541b1f81babe7e0d">
+  <source>Upload sprite</source>
+</trans-unit>
+<trans-unit id="sf3a16a24b24eccdc">
+  <source>Sprite</source>
+</trans-unit>
+<trans-unit id="s78789724e789221c">
+  <source>Size</source>
+</trans-unit>
+<trans-unit id="sd23ee5e66df8400a">
+  <source>Direction</source>
+</trans-unit>
+<trans-unit id="s716a6024e3fe999c">
+  <source>Show</source>
+</trans-unit>
+<trans-unit id="sa2e0cc9ebd5bccd8">
+  <source>Draggable when the project runs</source>
+</trans-unit>
+<trans-unit id="s9d004543c4cc86f7">
+  <source>Backdrop</source>
+</trans-unit>
+<trans-unit id="sbdf0a4e135f12071">
+  <source>Costume</source>
+</trans-unit>
+<trans-unit id="se8fe0864e259c846">
+  <source>Upload backdrop</source>
+</trans-unit>
+<trans-unit id="s2934971dfc71cb9a">
+  <source>Upload costume</source>
+</trans-unit>
+<trans-unit id="s27b7a949d46a49ab">
+  <source>Upload sound</source>
+</trans-unit>
+<trans-unit id="s2593d0c70a1c5074">
+  <source>Sound</source>
+</trans-unit>
+<trans-unit id="scd105819b5a10243">
+  <source>Play</source>
+</trans-unit>
+<trans-unit id="s3d75c494d93c5661">
+  <source>Add extension</source>
+</trans-unit>
+<trans-unit id="s5a08d90bb1fdbb15">
+  <source>Load Scratch project (.sb3)</source>
+</trans-unit>
+<trans-unit id="sb372f0bb07ad2a86">
+  <source>Convert to Scratch project</source>
+</trans-unit>
+<trans-unit id="s6a0c2ef8d7123001">
+  <source>Turn this program into a Scratch 3 project? Afterwards it opens with the Scratch blocks; blocks without a Scratch counterpart are dropped.</source>
+</trans-unit>
+<trans-unit id="se855e5b585519e56">
+  <source>Lists</source>
+</trans-unit>
+<trans-unit id="s16a913eb318eb617">
+  <source>My Blocks</source>
+</trans-unit>
+<trans-unit id="s9698888cf053484b">
+  <source>Extensions</source>
+</trans-unit>
+<trans-unit id="s27ed856a4743bc35">
+  <source>The project is larger than 10 MB, so the latest changes are not saved. Remove large costumes or sounds.</source>
+</trans-unit>
+<trans-unit id="s188d8019c77b396e">
+  <source>The data block is kept as it is.</source>
+</trans-unit>
+<trans-unit id="s167e0158c33ed145">
+  <source>The data block could not be read, so changes are not saved.</source>
+</trans-unit>
+<trans-unit id="s6ebc9bd6feae62a3">
+  <source>Loading…</source>
 </trans-unit>
 </body>
 </file>

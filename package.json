@@ -1,6 +1,6 @@
 {
   "name": "@webwriter/block-based-code",
-  "version": "2.2.1",
+  "version": "3.0.0",
   "description": "Build programs with visual blocks and run them in the browser.",
   "keywords": [
     "webwriter-widget",
@@ -17,6 +17,8 @@
     "widget-convertible-to-application/json",
     "widget-convertible-from-application/json",
     "widget-convertible-to-pre",
+    "widget-convertible-to-application/x.scratch.sb3",
+    "widget-convertible-from-application/x.scratch.sb3",
     "widget-responsive",
     "widget-themeable",
     "widget-printable",
@@ -26,6 +28,7 @@
     "widget-testable",
     "code",
     "blocks",
+    "scratch",
     "JS",
     "widget-supports-shared-dependencies",
     "widget-lang-en",
@@ -145,7 +148,12 @@
     "blockly": "^13.5.0",
     "highlight.js": "^11.12.0",
     "lit": "^3.3.3",
-    "pixi.js": "^8.23.0"
+    "pixi.js": "^8.23.0",
+    "scratch-audio": "1.0.332",
+    "scratch-blocks": "2.2.20",
+    "scratch-render": "1.2.126",
+    "scratch-storage": "2.3.284",
+    "scratch-vm": "4.8.115"
   },
   "devDependencies": {
     "@lit/localize-tools": "^0.8.2",
@@ -154,6 +162,7 @@
     "@webwriter/build": "^1.15.0",
     "chai": "^6.3.0",
     "mocha": "^12.0.3",
+    "scratch-l10n": "3.18.303",
     "typescript": "^7.0.2"
   },
   "exports": {
@@ -164,6 +173,14 @@
     "./tests/modules.*": {
       "source": "./tests/modules.test.ts",
       "default": "./dist/tests/modules.*"
+    },
+    "./tests/scratch.*": {
+      "source": "./tests/scratch.test.ts",
+      "default": "./dist/tests/scratch.*"
+    },
+    "./tests/offline.*": {
+      "source": "./tests/offline.test.ts",
+      "default": "./dist/tests/offline.*"
     },
     "./snippets/bouncing-dvd.html": "./snippets/dvd.html",
     "./package.json": "./package.json",
@@ -498,11 +515,14 @@
         "af": "Blokgebaseerde Kode"
       },
       "importFormats": [
-        "application/json"
+        "application/json",
+        "application/x.scratch.sb3",
+        ".sb3"
       ],
       "exportFormats": [
         "text/javascript",
-        "application/json"
+        "application/json",
+        "application/x.scratch.sb3"
       ]
     },
     "./snippets/bouncing-dvd": {
@@ -614,6 +634,10 @@
     "@pixi/sound",
     "blockly",
     "highlight.js",
-    "pixi.js"
+    "pixi.js",
+    "scratch-audio",
+    "scratch-render",
+    "scratch-storage",
+    "scratch-vm"
   ]
 }
