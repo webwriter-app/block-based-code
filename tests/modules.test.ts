@@ -67,8 +67,10 @@ describe("<webwriter-block-based-code>", function () {
     assert.equal(block().textContent, source, "loading the program rewrote the data block");
   });
 
-  it("the indented data block example of the README loads as written", async function () {
-    const markup = readme.match(/```html\n(<webwriter-block-based-code>[\s\S]*?<\/webwriter-block-based-code>)\n```/)?.[1];
+  it("the indented data block example of the earlier block set in the README loads as written", async function () {
+    const markup = [...readme.matchAll(/```html\n(<webwriter-block-based-code>[\s\S]*?<\/webwriter-block-based-code>)\n```/g)]
+      .map((match) => match[1])
+      .find((example) => example.includes('"editorState"'));
     assert.isString(markup, "the README has no example");
     const other = document.createElement("div");
     other.style.width = "800px";
@@ -419,8 +421,8 @@ describe("<webwriter-block-based-code>", function () {
 
     it("the conversions are declared for the editor", function () {
       const ctor = w.constructor;
-      assert.deepEqual(Object.keys(ctor.convertFrom), ["application/json"]);
-      assert.deepEqual(Object.keys(ctor.convertTo).sort(), ["application/json", "pre", "text/javascript"]);
+      assert.deepEqual(Object.keys(ctor.convertFrom), ["application/json", "application/x.scratch.sb3", ".sb3"]);
+      assert.deepEqual(Object.keys(ctor.convertTo).sort(), ["application/json", "application/x.scratch.sb3", "pre", "text/javascript"]);
       assert.isTrue(ctor.actions.clearProgram.intent === "danger" && typeof ctor.actions.clearProgram.confirm === "function");
     });
 

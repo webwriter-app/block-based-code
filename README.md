@@ -1,16 +1,47 @@
 <!-- webwriter:metadata:start -->
-# Block Based Code (`@webwriter/block-based-code@2.2.0`)
-[License: MIT](LICENSE) · Version 2.2.0 · `npm install @webwriter/block-based-code`
+# Block-Based Code (`@webwriter/block-based-code@3.0.0`)
+[License: MIT](LICENSE) · Version 3.0.0 · `npm install @webwriter/block-based-code`
 
 Build programs with visual blocks and run them in the browser.
 <!-- webwriter:metadata:end -->
 
 <!-- webwriter:manual:start -->
-Offer only the blocks the task needs, and add `read-only` for a demonstration that learners run but cannot change. Programs are not checked automatically.
+Learners build Scratch 3 programs: the stage and its sprites, with costumes and sounds, all of Scratch's block categories (Motion, Looks, Sound, Events, Control, Sensing, Operators, Variables and lists, My Blocks) and the Pen and Music extensions. The green flag, Stop, broadcasts, clones, timers, sensing and sound work as in Scratch. Offer only the blocks the task needs, and add `read-only` for a demonstration that learners run but cannot change. Programs are not checked automatically.
 
-### Writing the data block
+### The data block
 
-Blockly's format nests each block inside the block before it or around it, so write the data block indented like this minimal start script, with each closing brace under the line that opened it. One brace too many or too few makes the widget ignore the whole block and show an empty program with every block offered. A further block of the script goes into the `next` of the last one.
+The widget keeps the whole project, a Scratch 3 file (`.sb3`) as a data URL, in its data block, together with the blocks the toolbox offers (`…` marks the shortened base64 text):
+
+```html
+<webwriter-block-based-code>
+  <script type="application/json" slot="data">{"project": "data:application/x.scratch.sb3;base64,UEsDBBQ…", "usableBlocks": ["event_whenflagclicked", "motion_movesteps", "variables"]}</script>
+</webwriter-block-based-code>
+```
+
+- `project`: the `.sb3` file as a base64 data URL, up to 10 MB. The text of a `project.json` (as a data URL or as an object) also works; costumes and sounds it names are then missing and replaced by placeholders, with a note. Scratch 2 (`.sb2`) and Scratch 1 projects are not read; open them in Scratch 3 and save them again.
+- `usableBlocks` (optional): Scratch opcodes such as `motion_movesteps`, plus `variables`, `lists` and `myBlocks` for those parts of the Variables and My Blocks categories, and `pen` and `music` for the extensions learners may add. Without it every block is offered. Blocks a project already uses stay in its scripts.
+
+Without a `project` the stage shows the widget's bunny and no scripts. The widget writes the project back, as a `.sb3` data URL, about 1.5 s after a change in the editor (scripts, sprites, costumes, sounds, sprite settings); loading or running a project never writes it. A project that cannot be read (not a Scratch 3 file, larger than 10 MB, damaged, or with an extension the widget cannot run) is not shown: a notice says why, and the data block stays as it is. "Load Scratch project (.sb3)" in the widget's actions, or dropping an `.sb3` file into WebWriter, replaces the project; it exports as `.sb3` and as JSON in the data block's format.
+
+### Offline and privacy
+
+Everything the widget needs is in its bundle; it loads nothing from scratch.mit.edu or any other host: no asset or project server, no cloud variables, no extension code from URLs. Costumes, sounds and fonts come from the project file. Text to Speech and Translate need a Scratch server and are turned off: their blocks do nothing (Translate reports an empty text), and a note under the stage says so. Video Sensing loads without the camera, and the microphone stays off (loudness reads -1). Hardware extensions (micro:bit, LEGO, Go Direct) cannot connect. Projects with other extensions are refused with a note naming the extension.
+
+The widget needs no `unsafe-eval` in a content security policy; it uses data and blob URLs for images, sounds, fonts and icons (`img-src` and `media-src` with `data:` and `blob:`, `font-src` and `connect-src` with `data:`) and inline styles. Under such a policy the browser reports one refused `new Function("return this")`: webpack's global shim in the bundled scratch-storage tries it, catches the refusal and uses `window`.
+
+### What is not supported
+
+- No paint editor and no sound editor: costumes are added from image files (SVG, PNG, JPEG; other images become PNG) and sounds from WAV or MP3 files, renamed and deleted; drawing and recording are not possible.
+- No sprite or sound library; new sprites start with the bunny costume. Sprites can be uploaded as `.sprite3` files.
+- Monitors are shown, including sliders and lists, but cannot be dragged on the stage or switched between their modes in the widget; Scratch's monitor settings in the project are kept.
+- No cloud variables, no username (it reports an empty text), no Scratch account features, no turbo mode.
+- The other Scratch extensions (Text to Speech, Translate, Video Sensing, hardware) load only as described above.
+
+### Programs of the earlier block set
+
+Documents of version 2, whose data block has `editorState` (Blockly's format, one bunny on an 800×600 canvas) and no `project`, open with that block set as before and keep working. The action "Convert to Scratch project" turns such a program into a Scratch project: the scripts become Scratch blocks, positions and distances are converted to Scratch's 480×360 stage, background colours become backdrops, and the three sounds become sounds of the bunny. The toolbox selection carries over: afterwards `usableBlocks` lists the matching Scratch blocks.
+
+Such programs can still be written by hand. Blockly's format nests each block inside the block before it or around it, so write the data block indented like this minimal start script, with each closing brace under the line that opened it; one brace too many or too few makes the widget ignore the whole block. A further block of the script goes into the `next` of the last one. The stage of the earlier block set is 800×600 pixels, origin top left, y downward.
 
 ```html
 <webwriter-block-based-code><script type="application/json" slot="data">
@@ -49,11 +80,7 @@ Blockly's format nests each block inside the block before it or around it, so wr
 </script></webwriter-block-based-code>
 ```
 
-### How programs run
-
-Each hat block's script runs on its own, at the same time as the others; triggering a script that still runs restarts it. Each block takes 0.1 s by default, so loops run visibly. Start does not reset the stage: the sprite, background, speech bubble and variables keep their state until the learner clicks Reset Stage, so set them at the beginning of the start script. Variables are shared by all scripts and read 0 until set. The stage does not show them; to show a value such as a score, let the sprite say it. Nothing keeps the sprite on the stage; it can move out of view.
-
-Limits: one sprite and one stage type; no costumes, pen, lists or custom blocks. The attributes of version 1 (`readonly`, `stagetype`, `usableblocks`, `editorstate`) are not read.
+Third-party components and their licences are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Scratch is a project of the Scratch Foundation; this widget is not affiliated with it.
 <!-- webwriter:manual:end -->
 
 <!-- webwriter:reference:start -->
@@ -70,23 +97,28 @@ With a bundler, run `npm install @webwriter/block-based-code` and import `@webwr
 
 ## `WebwriterBlockBasedCode` (`<webwriter-block-based-code>`)
 
-A Scratch-like programming activity: learners snap blocks into scripts that move, turn, recolor
-and speak for a bunny sprite on an 800×600 canvas, then run them. Use it for tasks with a visible
-result: a program to complete, a bug to fix, a worked example to change.
+A Scratch 3 programming activity: learners snap Scratch blocks into scripts for a stage and its sprites, with
+costumes, sounds, events, broadcasts, clones and the Pen and Music extensions, and run them with the green flag.
+Use it for tasks with a visible result: a program to complete, a bug to fix, a worked example to change.
 
-Its content is one data block with the blocks the toolbox offers and the starting program. Without it,
-or when its text is not valid JSON, the program is empty and every block is offered.
+Its content is one data block with a whole Scratch 3 project (`.sb3`) as a data URL and, optionally, the blocks
+the toolbox offers. Without a project the stage shows one sprite and no scripts. The project runs offline: the
+widget loads nothing from any server. A project that cannot be read is not shown; a notice says why, and the
+data block stays as it is.
 
-The editor and the stage sit side by side, stacked below 560px of width. On paper the whole program,
-the current picture of the stage and the program text are printed. The program exports as JavaScript,
-as a `pre` element and as JSON in the data block's format, which it also imports.
+Documents of the earlier block set (version 2: `editorState` with blocks for one bunny on an 800×600 canvas)
+still open with that block set; the action "Convert to Scratch project" turns them into Scratch projects.
+
+The editor and the stage sit side by side, stacked below 560px of width. On paper the scripts in view and the
+current picture of the stage are printed. The project exports as `.sb3` and as JSON in the data block's format,
+and imports from both.
 
 | Name (Attribute Name) | Type | Description | Default |
 | :-- | :-- | :-- | :-- |
-| `readOnly` (`read-only`) | `boolean` | Boolean; present locks the program for learners: no toolbox, and blocks cannot be added, moved, edited or deleted, but the stage still works: Start, Stop, Reset Stage, sprite clicks and keys. Absent (the default), learners change it freely. Authors can always edit it in WebWriter. | `false` |
-| `stageType` (`stage-type`) | `"canvas"` | What the program controls. `canvas`, the default and only value: an 800×600 stage with one bunny sprite; the data block's schema gives its coordinates. | - |
+| `readOnly` (`read-only`) | `boolean` | Boolean; present locks the program for learners: no toolbox, and blocks, sprites, costumes and sounds cannot be added, moved, edited or deleted, but the stage still works: the green flag, Stop, sprite clicks and keys. Absent (the default), learners change it freely. Authors can always edit it in WebWriter. | `false` |
+| `stageType` (`stage-type`) | `"canvas"` | What a program of the earlier block set controls. `canvas`, the default and only value: an 800×600 stage with one bunny sprite. Scratch projects ignore it. | `"canvas"` |
 
-**Data block:** The blocks the toolbox offers and the program, in Blockly's JSON workspace format.
+**Data block:** The Scratch 3 project as a data URL and the blocks the toolbox offers; or a program of the earlier block set.
 
 <details>
 <summary>JSON Schema</summary>
@@ -94,62 +126,205 @@ as a `pre` element and as JSON in the data block's format, which it also imports
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://cdn.jsdelivr.net/npm/@webwriter/block-based-code@2/schemas/program.schema.json",
+  "$id": "https://cdn.jsdelivr.net/npm/@webwriter/block-based-code@3/schemas/program.schema.json",
   "title": "Block program",
-  "description": "The toolbox and the program of a <webwriter-block-based-code>. {} is an empty program with every block offered, and so is text that is not valid JSON. The stage is 800×600 pixels, origin top left, y downward; the sprite, 100×100 pixels, is placed by its centre and starts at (400, 300) facing right (direction 0). Angles are degrees, times seconds.",
+  "description": "The content of a <webwriter-block-based-code>: a Scratch 3 project and the blocks the toolbox offers. Without `project` (and without `editorState`) the widget shows a stage with one sprite and no scripts; text that is not valid JSON is shown the same way and is never overwritten. A data block with `editorState` and without `project` is a program of the earlier block set (version 2): an 800×600 stage, origin top left, y downward, with one 100×100 sprite that starts at (400, 300) facing right (direction 0); such programs keep working and can be converted to Scratch.",
   "type": "object",
   "properties": {
+    "project": {
+      "description": "The whole Scratch 3 project: a data URL of the .sb3 file (`data:application/x.scratch.sb3;base64,…`, at most 10 MB), the form the widget writes; or the text of its project.json as a data URL (`data:application/json;base64,…`) or as an object, whose costumes and sounds are then missing and shown as placeholders. Scratch 2 (.sb2) and Scratch 1 projects are not read. The widget rewrites it after each change in the editor, as a .sb3 data URL; it never writes it when a project only loads or runs. A value it cannot read is kept as it is and a notice is shown instead of the editor.",
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^data:[^,]*,"
+        },
+        {
+          "type": "object",
+          "required": [
+            "targets"
+          ],
+          "properties": {
+            "targets": {
+              "type": "array",
+              "minItems": 1
+            },
+            "meta": {
+              "type": "object"
+            }
+          }
+        }
+      ]
+    },
     "usableBlocks": {
       "type": "array",
-      "description": "The blocks the toolbox offers. Categories appear in the order of their first id; \"variables\" (set and get blocks) always comes last. Include the hats the task needs, or a deleted one cannot be rebuilt. Without the key every block is offered; [] offers none.",
+      "description": "The blocks the toolbox offers. For Scratch projects: block opcodes as Scratch names them (such as \"motion_movesteps\"), \"variables\" and \"lists\" for the blocks of the Variables category, \"myBlocks\" for My Blocks, and \"pen\" and \"music\" for the extensions the learner may add. For programs of the earlier block set: its ids (such as \"motions:move\"); categories appear in the order of their first id, \"variables\" (set and get blocks) always comes last, and converting the program to Scratch turns them into the matching opcodes. Include the hats the task needs, or a deleted one cannot be rebuilt. Without the key every block is offered; [] offers none. Blocks a project already uses stay in its scripts either way.",
       "items": {
-        "enum": [
-          "events:when_start_clicked",
-          "events:when_sprite_clicked",
-          "events:when_key_pressed",
-          "controls:wait",
-          "controls:repeat",
-          "controls:forever",
-          "controls:if",
-          "controls:if_else",
-          "controls:stop",
-          "operators:sum",
-          "operators:subtract",
-          "operators:multiply",
-          "operators:divide",
-          "operators:random",
-          "operators:greater",
-          "operators:smaller",
-          "operators:equal",
-          "operators:and",
-          "operators:or",
-          "operators:not",
-          "operators:join",
-          "operators:absolute",
-          "motions:move",
-          "motions:rotate",
-          "motions:set_rotation",
-          "motions:set_x",
-          "motions:set_y",
-          "motions:set_xy",
-          "motions:get_x",
-          "motions:get_y",
-          "looks:say",
-          "looks:say_for_seconds",
-          "looks:set_color",
-          "looks:set_background_color",
-          "sensing:timer",
-          "sensing:reset_timer",
-          "sounds:play",
-          "sounds:play_until_done",
-          "sounds:stop_all_sounds",
-          "variables"
+        "anyOf": [
+          {
+            "description": "A Scratch toolbox entry.",
+            "enum": [
+              "motion_movesteps",
+              "motion_turnright",
+              "motion_turnleft",
+              "motion_goto",
+              "motion_gotoxy",
+              "motion_glideto",
+              "motion_glidesecstoxy",
+              "motion_pointindirection",
+              "motion_pointtowards",
+              "motion_changexby",
+              "motion_setx",
+              "motion_changeyby",
+              "motion_sety",
+              "motion_ifonedgebounce",
+              "motion_setrotationstyle",
+              "motion_xposition",
+              "motion_yposition",
+              "motion_direction",
+              "looks_sayforsecs",
+              "looks_say",
+              "looks_thinkforsecs",
+              "looks_think",
+              "looks_switchcostumeto",
+              "looks_nextcostume",
+              "looks_switchbackdropto",
+              "looks_switchbackdroptoandwait",
+              "looks_nextbackdrop",
+              "looks_changesizeby",
+              "looks_setsizeto",
+              "looks_changeeffectby",
+              "looks_seteffectto",
+              "looks_cleargraphiceffects",
+              "looks_show",
+              "looks_hide",
+              "looks_gotofrontback",
+              "looks_goforwardbackwardlayers",
+              "looks_costumenumbername",
+              "looks_backdropnumbername",
+              "looks_size",
+              "sound_playuntildone",
+              "sound_play",
+              "sound_stopallsounds",
+              "sound_changeeffectby",
+              "sound_seteffectto",
+              "sound_cleareffects",
+              "sound_changevolumeby",
+              "sound_setvolumeto",
+              "sound_volume",
+              "event_whenflagclicked",
+              "event_whenkeypressed",
+              "event_whenthisspriteclicked",
+              "event_whenstageclicked",
+              "event_whenbackdropswitchesto",
+              "event_whengreaterthan",
+              "event_whenbroadcastreceived",
+              "event_broadcast",
+              "event_broadcastandwait",
+              "control_wait",
+              "control_repeat",
+              "control_forever",
+              "control_if",
+              "control_if_else",
+              "control_wait_until",
+              "control_repeat_until",
+              "control_stop",
+              "control_start_as_clone",
+              "control_create_clone_of",
+              "control_delete_this_clone",
+              "sensing_touchingobject",
+              "sensing_touchingcolor",
+              "sensing_coloristouchingcolor",
+              "sensing_distanceto",
+              "sensing_askandwait",
+              "sensing_answer",
+              "sensing_keypressed",
+              "sensing_mousedown",
+              "sensing_mousex",
+              "sensing_mousey",
+              "sensing_setdragmode",
+              "sensing_loudness",
+              "sensing_timer",
+              "sensing_resettimer",
+              "sensing_of",
+              "sensing_current",
+              "sensing_dayssince2000",
+              "sensing_username",
+              "operator_add",
+              "operator_subtract",
+              "operator_multiply",
+              "operator_divide",
+              "operator_random",
+              "operator_gt",
+              "operator_lt",
+              "operator_equals",
+              "operator_and",
+              "operator_or",
+              "operator_not",
+              "operator_join",
+              "operator_letter_of",
+              "operator_length",
+              "operator_contains",
+              "operator_mod",
+              "operator_round",
+              "operator_mathop",
+              "variables",
+              "lists",
+              "myBlocks",
+              "pen",
+              "music"
+            ]
+          },
+          {
+            "description": "A block of the earlier block set (version 2).",
+            "enum": [
+              "events:when_start_clicked",
+              "events:when_sprite_clicked",
+              "events:when_key_pressed",
+              "controls:wait",
+              "controls:repeat",
+              "controls:forever",
+              "controls:if",
+              "controls:if_else",
+              "controls:stop",
+              "operators:sum",
+              "operators:subtract",
+              "operators:multiply",
+              "operators:divide",
+              "operators:random",
+              "operators:greater",
+              "operators:smaller",
+              "operators:equal",
+              "operators:and",
+              "operators:or",
+              "operators:not",
+              "operators:join",
+              "operators:absolute",
+              "motions:move",
+              "motions:rotate",
+              "motions:set_rotation",
+              "motions:set_x",
+              "motions:set_y",
+              "motions:set_xy",
+              "motions:get_x",
+              "motions:get_y",
+              "looks:say",
+              "looks:say_for_seconds",
+              "looks:set_color",
+              "looks:set_background_color",
+              "sensing:timer",
+              "sensing:reset_timer",
+              "sounds:play",
+              "sounds:play_until_done",
+              "sounds:stop_all_sounds",
+              "variables"
+            ]
+          }
         ]
       }
     },
     "editorState": {
       "type": "object",
-      "description": "The program, in Blockly's JSON workspace format, where each block nests inside the block before it or around it. Write it indented, one level per line, so that each closing brace sits under the line that opened it: one brace too many or too few makes the whole data block unreadable. The widget writes it back on every change.",
+      "description": "A program of the earlier block set (version 2), in Blockly's JSON workspace format, where each block nests inside the block before it or around it. Only read when `project` is absent; new widgets write `project` instead. Write it indented, one level per line, so that each closing brace sits under the line that opened it: one brace too many or too few makes the whole data block unreadable. The widget writes it back on every change.",
       "properties": {
         "blocks": {
           "type": "object",
@@ -1099,39 +1274,45 @@ as a `pre` element and as JSON in the data block's format, which it also imports
 
 **Signals:**
 - `running` (boolean): True while any script of the program runs; false when all have ended or were stopped.
-- `code` (string): The program as readable JavaScript, one function per hat block; empty while the program has no hat block.
+- `code` (string): The program as readable JavaScript, one function per hat block (earlier block set only); empty otherwise.
 
 **Properties:**
-- `usableBlocks`: The block ids the toolbox offers, kept as `usableBlocks` in the data block. Setting it drops ids the stage does not offer; null offers every block.
-- `options`: Drawer controls for WebWriter: the read-only switch and a tree of the blocks the stage offers, built per instance because it depends on the stage.
+- `usableBlocks`: The block ids the toolbox offers, kept as `usableBlocks` in the data block. Setting it drops ids the block set does not offer; null offers every block.
+- `mode`: The block set of the data block; null until it is known.
+- `options`: Drawer controls for WebWriter: the read-only switch and a tree of the blocks the block set offers.
 
 **Events:**
-- `optionschange`: The blocks the stage offers are known, or the language changed.
+- `optionschange`: The blocks the toolbox can offer are known, or the language changed.
 
 **CSS parts:**
-- `application`: The split view that holds the editor and the stage.
-- `editor`: The block editor.
-- `stage`: The stage that shows the result.
-- `code`: The generated program, shown on paper.
+- `application`: The split view that holds the editor and the stage (earlier block set).
+- `editor`: The block editor (earlier block set).
+- `stage`: The stage that shows the result (earlier block set).
+- `project`: The Scratch editor with its stage.
+- `code`: The generated program, shown on paper (earlier block set).
 
 **CSS properties:**
 - `--ww-text-color`: Text color of the widget frame (WebWriter theme); inherits by default.
 - `--ww-font-family`: Font of the widget frame (WebWriter theme); inherits by default.
 
 **Methods:**
-- `exportJavaScript()`: The readable program as a JavaScript file; null while there are no blocks.
-- `exportJson()`: The workspace and the toolbox selection as a JSON file.
-- `toPre()`: A `pre` element with the readable program; null while there are no blocks.
-- `importJson(file)`: Checks a whole file in the data block's format, as `exportJson` writes it, then returns the function that replaces the program. Throws for invalid JSON, a missing `editorState` or unknown block types.
-- `clearProgram()`: Removes all blocks; the toolbox selection stays.
+- `exportJavaScript()`: The readable program as a JavaScript file (earlier block set); null while there are no blocks or for Scratch projects.
+- `exportJson()`: The data block's content as a JSON file; for a Scratch project once the project is saved.
+- `exportProject()`: The project as a Scratch 3 file; a program of the earlier block set is converted first.
+- `toPre()`: A `pre` element with the readable program (earlier block set); null while there are no blocks or for Scratch projects.
+- `importProject(file)`: Checks a `.sb3` file, then returns the function that makes it the widget's project. Throws for files that are not Scratch 3 projects. The blocks the toolbox offers stay as they are.
+- `loadProject(files)`: The action "Load Scratch project": replaces the project with a `.sb3` file.
+- `importJson(file)`: Checks a whole file in the data block's format, as `exportJson` writes it, then returns the function that replaces the program. Throws for invalid JSON, a missing program or unknown block types. A program of the earlier block set imported into a Scratch project is converted to Scratch.
+- `clearProgram()`: Removes all blocks; sprites, costumes, sounds and the toolbox selection stay.
+- `convertToScratch()`: The action "Convert to Scratch project": turns a program of the earlier block set into a Scratch 3 project.
 
-**Editing config:** `label: Block Based Code` · `importFormats: application/json` · `exportFormats: text/javascript, application/json`
+**Editing config:** `label: Block-Based Code` · `importFormats: application/json, application/x.scratch.sb3, .sb3` · `exportFormats: text/javascript, application/json, application/x.scratch.sb3`
 
 ## Examples
 Markup from the package's snippets: the most complete example of each widget variant, and one from each snippet. `…` marks a data URL shortened to its media type. Copy the structure and attribute encoding, then replace the content.
 
 <details>
-<summary>Bouncing Dvd: <code>&lt;webwriter-block-based-code&gt;</code></summary>
+<summary>Bouncing DVD Logo: <code>&lt;webwriter-block-based-code&gt;</code></summary>
 
 ```html
 <webwriter-block-based-code stage-type="canvas"><script type="application/json" slot="data">{"usableBlocks":["events:when_start_clicked","controls:forever","controls:if","controls:if_else","controls:repeat","controls:stop","controls:wait","looks:set_color","motions:get_x","motions:get_y","motions:move","motions:rotate","motions:set_rotation","motions:set_x","motions:set_xy","motions:set_y","operators:absolute","operators:and","operators:divide","operators:equal","operators:greater","operators:multiply","operators:not","operators:or","operators:smaller","operators:subtract","operators:sum","variables"],"editorState":{"blocks":{"languageVersion":0,"blocks":[{"type":"events:when_start_clicked","id":"b1","x":310,"y":-129,"inputs":{"SUBSTACK":{"block":{"type":"motions:set_xy","id":"b2","inputs":{"X":{"shadow":{"type":"math:number","id":"b3","fields":{"NUM":400}}},"Y":{"shadow":{"type":"math:number","id":"b4","fields":{"NUM":300}}}},"next":{"block":{"type":"variables_set","id":"b5","fields":{"VAR":{"id":"color"}},"inputs":{"VALUE":{"shadow":{"type":"math:number","id":"b6","fields":{"NUM":0}}}},"next":{"block":{"type":"variables_set","id":"b7","fields":{"VAR":{"id":"xSpeed"}},"inputs":{"VALUE":{"shadow":{"type":"math:number","id":"b8","fields":{"NUM":10}}}},"next":{"block":{"type":"variables_set","id":"b9","fields":{"VAR":{"id":"ySpeed"}},"inputs":{"VALUE":{"shadow":{"type":"math:number","id":"b10","fields":{"NUM":10}}}},"next":{"block":{"type":"controls:forever","id":"b11","inputs":{"SUBSTACK":{"block":{"type":"motions:set_xy","id":"b12","inputs":{"X":{"shadow":{"type":"math:number","id":"b13","fields":{"NUM":0}},"block":{"type":"operators:sum","id":"b14","inputs":{"A":{"shadow":{"type":"math:number","id":"b15","fields":{"NUM":0}},"block":{"type":"motions:get_x","id":"b16"}},"B":{"shadow":{"type":"math:number","id":"b17","fields":{"NUM":0}},"block":{"type":"variables_get","id":"b18","fields":{"VAR":{"id":"xSpeed"}}}}}}},"Y":{"shadow":{"type":"math:number","id":"b19","fields":{"NUM":0}},"block":{"type":"operators:sum","id":"b20","inputs":{"A":{"shadow":{"type":"math:number","id":"b21","fields":{"NUM":0}},"block":{"type":"motions:get_y","id":"b22"}},"B":{"shadow":{"type":"math:number","id":"b23","fields":{"NUM":0}},"block":{"type":"variables_get","id":"b24","fields":{"VAR":{"id":"ySpeed"}}}}}}}},"next":{"block":{"type":"controls:if","id":"b25","inputs":{"CONDITION":{"block":{"type":"operators:or","id":"b26","inputs":{"A":{"block":{"type":"operators:greater","id":"b27","inputs":{"A":{"shadow":{"type":"math:number","id":"b28","fields":{"NUM":0}},"block":{"type":"motions:get_x","id":"b29"}},"B":{"shadow":{"type":"math:number","id":"b30","fields":{"NUM":800}}}}}},"B":{"block":{"type":"operators:smaller","id":"b31","inputs":{"A":{"shadow":{"type":"math:number","id":"b32","fields":{"NUM":0}},"block":{"type":"motions:get_x","id":"b33"}},"B":{"shadow":{"type":"math:number","id":"b34","fields":{"NUM":0}}}}}}}}},"SUBSTACK":{"block":{"type":"variables_set","id":"b35","fields":{"VAR":{"id":"xSpeed"}},"inputs":{"VALUE":{"block":{"type":"operators:subtract","id":"b36","inputs":{"A":{"shadow":{"type":"math:number","id":"b37","fields":{"NUM":0}}},"B":{"shadow":{"type":"math:number","id":"b38","fields":{"NUM":0}},"block":{"type":"variables_get","id":"b39","fields":{"VAR":{"id":"xSpeed"}}}}}}}},"next":{"block":{"type":"variables_set","id":"b40","fields":{"VAR":{"id":"color"}},"inputs":{"VALUE":{"block":{"type":"operators:sum","id":"b41","inputs":{"A":{"shadow":{"type":"math:number","id":"b42","fields":{"NUM":0}},"block":{"type":"variables_get","id":"b43","fields":{"VAR":{"id":"color"}}}},"B":{"shadow":{"type":"math:number","id":"b44","fields":{"NUM":20}}}}}}}}}}}},"next":{"block":{"type":"controls:if","id":"b45","inputs":{"CONDITION":{"block":{"type":"operators:or","id":"b46","inputs":{"A":{"block":{"type":"operators:greater","id":"b47","inputs":{"A":{"shadow":{"type":"math:number","id":"b48","fields":{"NUM":0}},"block":{"type":"motions:get_y","id":"b49"}},"B":{"shadow":{"type":"math:number","id":"b50","fields":{"NUM":600}}}}}},"B":{"block":{"type":"operators:smaller","id":"b51","inputs":{"A":{"shadow":{"type":"math:number","id":"b52","fields":{"NUM":0}},"block":{"type":"motions:get_y","id":"b53"}},"B":{"shadow":{"type":"math:number","id":"b54","fields":{"NUM":0}}}}}}}}},"SUBSTACK":{"block":{"type":"variables_set","id":"b55","fields":{"VAR":{"id":"ySpeed"}},"inputs":{"VALUE":{"block":{"type":"operators:subtract","id":"b56","inputs":{"A":{"shadow":{"type":"math:number","id":"b57","fields":{"NUM":0}}},"B":{"shadow":{"type":"math:number","id":"b58","fields":{"NUM":0}},"block":{"type":"variables_get","id":"b59","fields":{"VAR":{"id":"ySpeed"}}}}}}}},"next":{"block":{"type":"variables_set","id":"b60","fields":{"VAR":{"id":"color"}},"inputs":{"VALUE":{"block":{"type":"operators:sum","id":"b61","inputs":{"A":{"shadow":{"type":"math:number","id":"b62","fields":{"NUM":0}},"block":{"type":"variables_get","id":"b63","fields":{"VAR":{"id":"color"}}}},"B":{"shadow":{"type":"math:number","id":"b64","fields":{"NUM":20}}}}}}}}}}}},"next":{"block":{"type":"looks:set_color","id":"b65","inputs":{"COLOR":{"shadow":{"type":"math:number","id":"b66","fields":{"NUM":0}},"block":{"type":"variables_get","id":"b67","fields":{"VAR":{"id":"color"}}}}}}}}}}}}}}}}}}}}}}}}}}]},"variables":[{"name":"xSpeed","id":"xSpeed"},{"name":"ySpeed","id":"ySpeed"},{"name":"color","id":"color"}]}}</script></webwriter-block-based-code>
@@ -1140,7 +1321,7 @@ Markup from the package's snippets: the most complete example of each widget var
 </details>
 
 ## Snippets
-Examples and templates that WebWriter inserts as they are: Bouncing Dvd (`@webwriter/block-based-code/snippets/bouncing-dvd.html`).
+Examples and templates that WebWriter inserts as they are: Bouncing DVD Logo (`@webwriter/block-based-code/snippets/bouncing-dvd.html`).
 
 *Attributes configure a widget in HTML; properties, methods and events are its JavaScript API. Signals are values a widget publishes; a widget with an id publishes them as `#id[signal]`, which another widget's effect attribute reads. Editing config describes how [WebWriter](https://webwriter.app) treats the widget.*
 <!-- webwriter:reference:end -->
