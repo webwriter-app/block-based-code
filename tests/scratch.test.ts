@@ -220,7 +220,10 @@ describe("<webwriter-block-based-code> with Scratch 3 projects", function () {
     const widget = mount(widgetMarkup({ project: project().dataUrl, usableBlocks: ["event_whenflagclicked", "motion_movesteps", "variables"] }));
     const editor = await ready(widget);
     const allowed = ["event_whenflagclicked", "motion_movesteps", "data_variable", "data_setvariableto", "data_changevariableby", "data_showvariable", "data_hidevariable"];
-    await until(() => flyoutTypes(editor).length && flyoutTypes(editor).every((type) => allowed.includes(type)), "a toolbox with only the chosen blocks");
+    await until(() => {
+      const types = flyoutTypes(editor);
+      return types.includes("data_variable") && types.every((type) => allowed.includes(type));
+    }, "a toolbox with only the chosen blocks and the project's variables");
     const types = flyoutTypes(editor);
     assert.include(types, "motion_movesteps");
     assert.include(types, "data_variable", "the variables of the project");
