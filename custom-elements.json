@@ -54,39 +54,12 @@
             },
             {
               "kind": "field",
-              "name": "convertFrom",
+              "name": "conversions",
               "type": {
                 "text": "object"
               },
               "static": true,
-              "default": "{ \"application/json\": \"importJson\", [SB3]: \"importProject\", \".sb3\": \"importProject\", }"
-            },
-            {
-              "kind": "field",
-              "name": "convertTo",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ \"text/javascript\": \"exportJavaScript\", \"application/json\": \"exportJson\", [SB3]: \"exportProject\", pre: \"toPre\", }"
-            },
-            {
-              "kind": "field",
-              "name": "actions",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ loadProject: { label: (widget: { msg: MsgFn }) => widget.msg(\"Load Scratch project (.sb3)\"), input: { type: \"file\" as const, accept: \".sb3,application/x.scratch.sb3\" }, }, convertToScratch: { label: (widget: { msg: MsgFn }) => widget.msg(\"Convert to Scratch project\"), confirm: (widget: { msg: MsgFn }) => widget.msg(\"Turn this program into a Scratch 3 project? Afterwards it opens with the Scratch blocks; blocks without a Scratch counterpart are dropped.\"), hidden: (widget: WebwriterBlockBasedCode) => widget.mode !== \"legacy\", }, clearProgram: { label: (widget: { msg: MsgFn }) => widget.msg(\"Clear program\"), confirm: (widget: { msg: MsgFn }) => widget.msg(\"Remove all blocks from the program?\"), intent: \"danger\" as const, }, }"
-            },
-            {
-              "kind": "field",
-              "name": "optionGroups",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ blocks: { label: (widget: { msg: MsgFn }) => widget.msg(\"Available Blocks\"), collapsible: true }, }"
+              "default": "{ pre: { to: \"toPre\" } }"
             },
             {
               "kind": "field",
@@ -205,7 +178,7 @@
             },
             {
               "kind": "method",
-              "name": "importProject",
+              "name": "loadProject",
               "privacy": "public",
               "return": {
                 "type": {
@@ -214,32 +187,13 @@
               },
               "parameters": [
                 {
-                  "name": "file",
-                  "type": {
-                    "text": "File"
-                  }
-                }
-              ],
-              "description": "Checks a `.sb3` file, then returns the function that makes it the widget's project. Throws for files that\nare not Scratch 3 projects. The blocks the toolbox offers stay as they are."
-            },
-            {
-              "kind": "method",
-              "name": "loadProject",
-              "privacy": "public",
-              "return": {
-                "type": {
-                  "text": "Promise<void>"
-                }
-              },
-              "parameters": [
-                {
-                  "name": "files",
+                  "name": "[file]",
                   "type": {
                     "text": "File[]"
                   }
                 }
               ],
-              "description": "The action \"Load Scratch project\": replaces the project with a `.sb3` file."
+              "description": "Checks a `.sb3` file, then returns the function that makes it the widget's project. Throws for files that\nare not Scratch 3 projects. The blocks the toolbox offers stay as they are."
             },
             {
               "kind": "method",
@@ -252,9 +206,9 @@
               },
               "parameters": [
                 {
-                  "name": "file",
+                  "name": "[file]",
                   "type": {
-                    "text": "File"
+                    "text": "File[]"
                   }
                 }
               ],

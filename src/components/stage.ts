@@ -165,12 +165,10 @@ export class Stage extends LitElementWw {
   public connectedCallback() {
     super.connectedCallback();
 
-    this.resizeObserver.observe(this);
-
     this.printAbort = new AbortController();
     const { signal } = this.printAbort;
-    window.addEventListener("beforeprint", () => { this.printImage = this.stageApplication?.snapshot() ?? ""; }, { signal });
-    window.addEventListener("afterprint", () => { this.printImage = ""; }, { signal });
+    this.ownerDocument.defaultView?.addEventListener("beforeprint", () => { this.printImage = this.stageApplication?.snapshot() ?? ""; }, { signal });
+    this.ownerDocument.defaultView?.addEventListener("afterprint", () => { this.printImage = ""; }, { signal });
 
     this.applyStageType();
   }
@@ -395,6 +393,7 @@ export class Stage extends LitElementWw {
    */
   private applyStageType(): void {
     if (this.stageApplication) {
+      this.resizeObserver.unobserve(this.stageApplication.container);
       this.stageApplication.destroy();
     }
     switch (this.stageType) {
@@ -408,6 +407,8 @@ export class Stage extends LitElementWw {
     this.applicationReady = application.initComplete.then(() => {
       if (application !== this.stageApplication || !this.isConnected) return "ready";
       this.stageElement.appendChild(application.container);
+      // The available canvas width can change with the tab height even when the stage stays the same size.
+      this.resizeObserver.observe(application.container);
       application.virtualMachine.setHighlightCallback(this.handleCodeHighlighting.bind(this));
       application.virtualMachine.setExecutionStateCallback(this.handleExecutionStateChange.bind(this));
 

@@ -81,8 +81,8 @@ export class Editor extends LitElementWw {
     this.editorApplication.addEventListener("CONFIRM", this.handleConfirm.bind(this));
     this.editorApplication.addEventListener("ALERT", this.handleAlert.bind(this));
     this.printAbort = new AbortController();
-    window.addEventListener("beforeprint", this.fitForPrint, { signal: this.printAbort.signal });
-    window.addEventListener("afterprint", this.restoreAfterPrint, { signal: this.printAbort.signal });
+    this.ownerDocument.defaultView?.addEventListener("beforeprint", this.fitForPrint, { signal: this.printAbort.signal });
+    this.ownerDocument.defaultView?.addEventListener("afterprint", this.restoreAfterPrint, { signal: this.printAbort.signal });
   }
 
   private printAbort?: AbortController;

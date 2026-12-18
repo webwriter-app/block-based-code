@@ -29,8 +29,8 @@ The versions are those installed when the widget was built; the prebuilt upstrea
 | @shoelace-style/shoelace | 2.20.1 | MIT | bundled |
 | @tabler/icons | 3.53.0 | MIT | bundled |
 | @vernier/godirect | 1.8.3 | BSD-3-Clause | inside scratch-vm's prebuilt bundle |
-| @webwriter/lit | 3.4.0 | MIT | bundled |
-| @webwriter/widget | 1.6.0 | MIT | bundled |
+| @webwriter/lit | 4.0.0 | MIT | bundled |
+| @webwriter/widget | 2.0.0 | MIT | bundled |
 | @xmldom/xmldom | 0.8.15 | MIT | bundled |
 | ajv | 6.15.0 | MIT | inside scratch-vm's prebuilt bundle |
 | arraybuffer-loader | 1.0.8 | MIT | inside scratch-vm's prebuilt bundle |
@@ -581,7 +581,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### @webwriter/lit@3.4.0 (LICENSE), @webwriter/widget@1.6.0 (LICENSE)
+### @webwriter/lit@4.0.0 (LICENSE), @webwriter/widget@2.0.0 (LICENSE)
 
 ```text
 MIT License

@@ -2,17 +2,7 @@
  * The VirtualMachine class is an abstract class that provides a simple interface to run code in a worker.
  */
 export abstract class VirtualMachine {
-  /**
-   * Map of event types to their worker instances.
-   * @private
-   */
-  private workers: Map<string, Worker> = new Map();
-
-  /**
-   * Map of event types to their complete resolve functions.
-   * @private
-   */
-  private completeResolveFunctions: Map<string, () => void> = new Map();
+  private workers = new Map<string, { worker: Worker; finish: () => void }>();
 
   /**
    * Shared variable state across all workers.
@@ -42,39 +32,28 @@ export abstract class VirtualMachine {
     // Stop any existing worker for this event type
     this.stopEvent(eventType);
 
-    this.initWorker(code, delay, eventType);
-
-    // Notify about execution state change
-    if (this.executionStateCallback) {
-      this.executionStateCallback(new Set(this.workers.keys()));
+    const url = this.generateWorkerScriptUrl(this.generateWorkerScript(code, delay, eventType));
+    try {
+      await new Promise<void>(finish => {
+        const worker = new Worker(url);
+        this.workers.set(eventType, { worker, finish });
+        this.listen(worker, eventType);
+        this.executionStateCallback?.(new Set(this.workers.keys()));
+      });
+    } finally {
+      URL.revokeObjectURL(url);
     }
-
-    await new Promise<void>((resolve) => {
-      this.completeResolveFunctions.set(eventType, resolve);
-    });
   }
 
-  /**
-   * Stops a specific event worker.
-   * @param eventType The event type to stop.
-   */
+  /** Finish a single execution, including a previous run replaced by the same event. */
   public stopEvent(eventType: string): void {
-    const worker = this.workers.get(eventType);
-    if (!worker) return;
-
-    this.highlight(null);
-    const resolveFunction = this.completeResolveFunctions.get(eventType);
-    if (resolveFunction) {
-      resolveFunction();
-    }
-    this.completeResolveFunctions.delete(eventType);
-    worker.terminate();
+    const run = this.workers.get(eventType);
+    if (!run) return;
     this.workers.delete(eventType);
-
-    // Notify about execution state change
-    if (this.executionStateCallback) {
-      this.executionStateCallback(new Set(this.workers.keys()));
-    }
+    run.worker.terminate();
+    run.finish();
+    this.highlight(null);
+    this.executionStateCallback?.(new Set(this.workers.keys()));
   }
 
   /**
@@ -118,33 +97,28 @@ export abstract class VirtualMachine {
    */
   protected abstract get callables(): ((...args: any[]) => void)[];
 
-  /**
-   * Initializes the worker with the given code and delay.
-   * @param code The code to run in the worker.
-   * @param delay The delay between each step in milliseconds.
-   * @param eventType The event type to trigger.
-   * @private
-   */
-  private initWorker(code: string, delay: number, eventType: string): void {
-    const script = this.generateWorkerScript(code, delay, eventType);
-    const url = this.generateWorkerScriptUrl(script);
-    const worker = new Worker(url);
-    this.workers.set(eventType, worker);
+  private get operations() {
+    return [this.highlight, this.stop, this.getVariable, this.setVariable, ...this.callables];
+  }
 
-    worker.onmessage = async (event: MessageEvent<{ type: string, args: unknown[] }>) => {
-      if (event.data.type === "complete") {
-        this.stopEvent(eventType);
-        return;
-      }
-
-      const result = (this as unknown as Record<string, (...args: unknown[]) => unknown>)[event.data.type](...event.data.args);
-      if (result != null) {
-        if (result instanceof Promise) {
-          const resolvedValue = await result;
-          worker.postMessage({ type: "result", args: [resolvedValue] });
-        } else {
-          worker.postMessage({ type: "result", args: [result] });
-        }
+  private listen(worker: Worker, eventType: string): void {
+    const current = () => this.workers.get(eventType)?.worker === worker;
+    const finish = () => { if (current()) this.stopEvent(eventType); };
+    const operations = new Map(this.operations.map(fn => [fn.name, fn]));
+    worker.onerror = finish;
+    worker.onmessageerror = finish;
+    worker.onmessage = async (event: MessageEvent<{ type: string; args: unknown[] }>) => {
+      if (!current()) return;
+      const { type, args } = event.data;
+      if (type === "complete") return finish();
+      const operation = operations.get(type);
+      if (!operation || !Array.isArray(args)) return;
+      try {
+        const result = await Reflect.apply(operation, this, args);
+        if (result != null && current()) worker.postMessage({ type: "result", args: [result] });
+      } catch (error) {
+        finish();
+        throw error;
       }
     };
   }
@@ -164,13 +138,7 @@ export abstract class VirtualMachine {
     script += "function random(from, to) { return Math.floor(Math.random() * (to - from + 1)) + from; }\n";
     script += "onmessage = function (event) { if (event.data.type === 'result') { resultResolveFunction(event.data.args[0]); } };\n";
 
-    [
-      this.highlight,
-      this.stop,
-      this.getVariable,
-      this.setVariable,
-      ...this.callables,
-    ].forEach((callable) => {
+    this.operations.forEach((callable) => {
       const args = Array(callable.length).fill("x").map((x, i) => `${x}${i}`).join(", ");
       const message = `{ type: "${callable.name}", args: [${args}] }`;
       if (callable.name.startsWith("get") || callable.name.includes("UntilDone")) {
@@ -182,8 +150,7 @@ export abstract class VirtualMachine {
     script += "(async function () {\n";
     script += code;
     script += `if (typeof ${eventType} === 'function') { await ${eventType}(); }\n`;
-    script += "postMessage({ type: 'complete', args: [] });\n";
-    script += "})()\n";
+    script += "})().finally(() => postMessage({ type: 'complete', args: [] }));\n";
     return script;
   }
 

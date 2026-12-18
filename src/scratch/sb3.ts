@@ -73,6 +73,7 @@ export class ProjectArchive {
     let offset = view.getUint32(end + 16, true);
     const entries = new Map<string, ArchiveEntry>();
     const decoder = new TextDecoder();
+    let expandedBytes = 0;
     for (let index = 0; index < count; index++) {
       if (offset + 46 > bytes.length || view.getUint32(offset, true) !== CENTRAL_HEADER) {
         throw new ProjectError("archive", "broken central directory");
@@ -88,6 +89,9 @@ export class ProjectArchive {
       if (compressedSize === 0xffffffff || size === 0xffffffff || localOffset === 0xffffffff) {
         throw new ProjectError("archive", "ZIP64 archives are not supported");
       }
+      // Count all entries together, even though the VM reads most assets on demand.
+      expandedBytes += size;
+      if (expandedBytes > 64 * 1024 * 1024) throw new ProjectError("archive", "expanded project exceeds 64 MiB");
       if (!name.endsWith("/")) entries.set(name, { name, method, compressedSize, size, offset: localOffset });
       offset += 46 + nameLength + extraLength + commentLength;
     }
@@ -150,7 +154,7 @@ export class ProjectArchive {
     if (data.length !== entry.compressedSize) throw new ProjectError("archive", `truncated entry ${name}`);
     let result: Uint8Array;
     if (entry.method === 0) result = data;
-    else if (entry.method === 8) result = await inflateRaw(data);
+    else if (entry.method === 8) result = await inflateRaw(data, entry.size);
     else throw new ProjectError("archive", `unsupported compression ${entry.method} for ${name}`);
     if (result.length !== entry.size) throw new ProjectError("archive", `wrong size of ${name}`);
     return result;
@@ -158,9 +162,25 @@ export class ProjectArchive {
 }
 
 /** Inflates raw DEFLATE data with the browser's own decompressor. */
-async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
+async function inflateRaw(data: Uint8Array, size: number): Promise<Uint8Array> {
   const stream = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+  const reader = stream.getReader();
+  const result = new Uint8Array(size);
+  let offset = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return result.subarray(0, offset);
+      if (value.byteLength > size - offset) {
+        await reader.cancel();
+        throw new ProjectError("archive", "entry exceeds its declared size");
+      }
+      result.set(value, offset);
+      offset += value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 let crcTable: Uint32Array | undefined;

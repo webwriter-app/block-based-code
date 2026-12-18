@@ -1,3 +1,4 @@
+import { checkFileSize } from "@webwriter/widget/messages/shared";
 import {
   css, CSSResult, html, LitElement, nothing, PropertyValues, TemplateResult,
 } from "lit";
@@ -18,7 +19,7 @@ import type * as LegacyMode from "../legacy/legacy-mode";
 import type * as ScratchMode from "../scratch/scratch-mode";
 import type { ProjectChangeEvent, ProjectSource, ScratchProjectEditor } from "../scratch/scratch-mode";
 
-import "@shoelace-style/shoelace/dist/themes/light.css";
+import "@webwriter/lit/shoelace.css";
 import { ToolbarButton } from "../components/toolbar-button";
 import { Help } from "../components/help";
 import { jsonData } from "@webwriter/lit/data";
@@ -204,47 +205,8 @@ export class WebwriterBlockBasedCode extends LitElementWw {
     "webwriter-blocks-help": Help,
   };
 
-  static convertFrom = {
-    "application/json": "importJson",
-    [SB3]: "importProject",
-    ".sb3": "importProject",
-  };
+  static conversions = { pre: { to: "toPre" } };
 
-  static convertTo = {
-    "text/javascript": "exportJavaScript",
-    "application/json": "exportJson",
-    [SB3]: "exportProject",
-    pre: "toPre",
-  };
-
-  static actions = {
-    loadProject: {
-      label: (widget: { msg: MsgFn }) => widget.msg("Load Scratch project (.sb3)"),
-      input: { type: "file" as const, accept: ".sb3,application/x.scratch.sb3" },
-    },
-    convertToScratch: {
-      label: (widget: { msg: MsgFn }) => widget.msg("Convert to Scratch project"),
-      confirm: (widget: { msg: MsgFn }) => widget.msg("Turn this program into a Scratch 3 project? Afterwards it opens with the Scratch blocks; blocks without a Scratch counterpart are dropped."),
-      hidden: (widget: WebwriterBlockBasedCode) => widget.mode !== "legacy",
-    },
-    clearProgram: {
-      label: (widget: { msg: MsgFn }) => widget.msg("Clear program"),
-      confirm: (widget: { msg: MsgFn }) => widget.msg("Remove all blocks from the program?"),
-      intent: "danger" as const,
-    },
-  };
-
-  static optionGroups = {
-    blocks: { label: (widget: { msg: MsgFn }) => widget.msg("Available Blocks"), collapsible: true },
-  };
-
-  /** Signals that other widgets read as `#id[name]`. Their values are not stored in the document. */
-  static signals = {
-    /** True while any script of the program runs; false when all have ended or were stopped. */
-    running: { shape: "boolean", label: "Program running" },
-    /** The program as readable JavaScript, one function per hat block (earlier block set only); empty otherwise. */
-    code: { shape: "string", label: "Program code" },
-  };
 
   /**
    * @inheritDoc
@@ -274,10 +236,12 @@ export class WebwriterBlockBasedCode extends LitElementWw {
 
   readonly #code = signal("");
 
-  /** @internal The readable signals that `static signals` declares. */
+  /** Signals that other widgets read as `#id[name]`. Their values are not stored in the document. */
   readonly signals = {
-    running: computed(() => this.#running.get()),
-    code: computed(() => this.#code.get()),
+    /** True while any script of the program runs; false when all have ended or were stopped. */
+    running: { signal: computed(() => this.#running.get()), shape: "boolean", label: "Program running" },
+    /** The program as readable JavaScript, one function per hat block (earlier block set only); empty otherwise. */
+    code: { signal: computed(() => this.#code.get()), shape: "string", label: "Program code" },
   };
 
   /**
@@ -319,14 +283,40 @@ export class WebwriterBlockBasedCode extends LitElementWw {
   /** Drawer controls for WebWriter: the read-only switch and a tree of the blocks the block set offers. */
   get options() {
     return {
-      readOnly: { type: Boolean, label: { _: this.msg("Readonly") }, description: { _: this.msg("Choose whether the blocks can be edited") } },
-      usableBlocks: {
-        type: "select", control: "tree", multiple: true, attribute: false, group: "blocks",
-        label: { _: this.msg("Available Blocks") },
-        description: { _: this.msg("Choose the blocks that are available in the toolbox") },
-        options: this.mode === "scratch" ? this.scratchBlockOptions() : this.legacyBlockOptions(),
+      readOnly: { type: "checkbox" as const, label: { _: this.msg("Readonly") }, description: { _: this.msg("Choose whether the blocks can be edited") } },
+      importJson: { type: "file" as const, accept: ".json,application/json", label: { _: "Import JSON", de: "JSON importieren" } },
+      exportJavaScript: { type: "button" as const, label: { _: "Export JavaScript", de: "JavaScript exportieren" } },
+      exportJson: { type: "button" as const, label: { _: "Export JSON", de: "JSON exportieren" } },
+      exportProject: { type: "button" as const, label: { _: "Export Scratch project", de: "Scratch-Projekt exportieren" } },
+      loadProject: {
+        type: "file" as const, accept: ".sb3,application/x.scratch.sb3",
+        label: this.msg("Load Scratch project (.sb3)"),
       },
-    } as const;
+      convertToScratch: {
+        type: "button" as const,
+        label: this.msg("Convert to Scratch project"),
+        confirm: this.msg("Turn this program into a Scratch 3 project? Afterwards it opens with the Scratch blocks; blocks without a Scratch counterpart are dropped."),
+        hidden: this.mode !== "legacy",
+      },
+      clearProgram: {
+        type: "button" as const,
+        label: this.msg("Clear program"),
+        confirm: this.msg("Remove all blocks from the program?"),
+        intent: "danger" as const,
+      },
+      blocks: {
+        label: this.msg("Available Blocks"),
+        open: true,
+        controls: {
+          usableBlocks: {
+            type: "tree" as const, attribute: false as const,
+            label: { _: this.msg("Available Blocks") },
+            description: { _: this.msg("Choose the blocks that are available in the toolbox") },
+            options: this.mode === "scratch" ? this.scratchBlockOptions() : this.legacyBlockOptions(),
+          },
+        },
+      },
+    };
   }
 
   /** The blocks the toolbox can offer. */
@@ -636,7 +626,8 @@ export class WebwriterBlockBasedCode extends LitElementWw {
    * Checks a `.sb3` file, then returns the function that makes it the widget's project. Throws for files that
    * are not Scratch 3 projects. The blocks the toolbox offers stay as they are.
    */
-  public async importProject(file: File): Promise<() => void> {
+  public async loadProject([file]: File[]): Promise<() => void> {
+    await checkFileSize(this, file, 10);
     const scratch = await this.loadScratch();
     const bytes = new Uint8Array(await file.arrayBuffer());
     try {
@@ -649,20 +640,14 @@ export class WebwriterBlockBasedCode extends LitElementWw {
     return () => this.#program.set({ project, editorState: undefined, usableBlocks }, { force: true });
   }
 
-  /** The action "Load Scratch project": replaces the project with a `.sb3` file. */
-  public async loadProject(files: File[]): Promise<void> {
-    const file = files?.[0];
-    if (!file) return;
-    const apply = await this.importProject(file);
-    apply();
-  }
-
   /**
    * Checks a whole file in the data block's format, as `exportJson` writes it, then returns the function
    * that replaces the program. Throws for invalid JSON, a missing program or unknown block types.
    * A program of the earlier block set imported into a Scratch project is converted to Scratch.
    */
-  public async importJson(file: File): Promise<() => void> {
+  public async importJson([file]: File[]): Promise<() => void> {
+    // The JSON can contain a base64-encoded 10 MiB Scratch archive.
+    await checkFileSize(this, file, 16);
     let data: { editorState?: unknown; usableBlocks?: unknown; project?: unknown };
     try {
       data = JSON.parse(await file.text());

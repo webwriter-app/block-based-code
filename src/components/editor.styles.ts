@@ -51,7 +51,7 @@ export const styles = css`
     
     .blocklyToolboxCategoryLabel {
         margin: auto;
-        color: var(--sl-color-gray-500);
+        color: var(--sl-color-neutral-700);
     }
 
     .blocklyToolboxCategory:first-child {
@@ -68,7 +68,7 @@ export const styles = css`
     }
 
     .blocklyToolboxSelected .blocklyToolboxCategoryLabel {
-        color: black !important;
+        color: var(--sl-color-primary-900) !important;
     }
 
     .blocklyFlyout {

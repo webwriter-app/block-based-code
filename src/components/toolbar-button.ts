@@ -60,6 +60,7 @@ export class ToolbarButton extends LitElementWw {
         <sl-tooltip content=${this.label}>
             <sl-button id=${this.id} part="button" variant="text" .disabled=${this.disabled}>
                 <sl-icon part="icon" src=${this.icon}></sl-icon>
+                <span class="button-label">${this.label}</span>
             </sl-button>
         </sl-tooltip>
     `;
