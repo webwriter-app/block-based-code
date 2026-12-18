@@ -7,7 +7,7 @@ import dvd from "../snippets/dvd.html";
 import { wait } from "./helpers";
 import { logged, untilLogged as until } from "./scratch-console";
 import { project, widgetMarkup } from "./scratch-fixtures";
-import { ProjectArchive, md5, parseDataURL, readProjectBytes } from "../src/scratch/sb3";
+import { ProjectArchive, md5, parseDataURL, readProjectBytes, writeArchive } from "../src/scratch/sb3";
 import { convertLegacyProgram, convertUsableBlocks } from "../src/scratch/legacy";
 import { stripExternalReferences } from "../src/scratch/runtime";
 
@@ -42,6 +42,68 @@ describe("<webwriter-block-based-code> with Scratch 3 projects", function () {
 
   afterEach(function () {
     for (const container of mounts.splice(0)) container.remove();
+  });
+
+  it("checks sprite, costume and sound limits before reading any file", async function () {
+    const editor = await ready(mount(widgetMarkup({ project: project().dataUrl })));
+    const notices: string[] = [];
+    editor.openDialog = ({ message }: { message: string }) => notices.push(message);
+    let reads = 0;
+    const tooBig = (name: string, limit: number) => {
+      const file = new File([], name);
+      Object.defineProperty(file, "size", { value: limit * 1024 * 1024 + 1 });
+      file.arrayBuffer = async () => { reads++; return new ArrayBuffer(0); };
+      return file;
+    };
+    await editor.uploadSprite(tooBig("Box.sprite3", 10));
+    await editor.uploadCostumes([tooBig("Box.png", 8)]);
+    await editor.uploadSounds([tooBig("Box.wav", 8)]);
+    assert.equal(reads, 0);
+    assert.lengthOf(notices, 3);
+    for (const [index, notice] of notices.entries()) assert.include(notice, index ? "8 MiB" : "10 MiB");
+  });
+
+  it("checks the combined expanded size of project entries before loading them", function () {
+    const bytes = writeArchive([{ name: "sprite.json", data: "{}" }, { name: "a.png", data: "" }]);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const directory = view.getUint32(bytes.length - 6, true);
+    const limit = 64 * 1024 * 1024;
+    view.setUint32(directory + 24, limit, true);
+    assert.deepEqual(ProjectArchive.read(bytes).names, ["sprite.json", "a.png"]);
+    view.setUint32(directory + 46 + "sprite.json".length + 24, 1, true);
+    assert.throws(() => ProjectArchive.read(bytes), /64 MiB/);
+  });
+
+  it("reads a deflated entry only within the size recorded in the directory", async function () {
+    const text = "Box".repeat(30000);
+    const compressed = new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    const data = new Uint8Array(await new Response(compressed).arrayBuffer());
+    const bytes = writeArchive([{ name: "sprite.json", data }]);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const directory = view.getUint32(bytes.length - 6, true);
+    view.setUint16(8, 8, true);
+    view.setUint16(directory + 10, 8, true);
+    view.setUint32(22, text.length, true);
+    view.setUint32(directory + 24, text.length, true);
+    assert.equal(await ProjectArchive.read(bytes).textOf("sprite.json"), text);
+    view.setUint32(directory + 24, text.length - 1, true);
+    const error = await ProjectArchive.read(bytes).textOf("sprite.json").catch((reason) => reason);
+    assert.instanceOf(error, Error);
+    assert.match(error.message, /declared size/);
+  });
+
+  it("imports an SVG costume and declines invalid or excessively large images", async function () {
+    const editor = await ready(mount(widgetMarkup({ project: project().dataUrl })));
+    const notices: string[] = [];
+    editor.openDialog = ({ message }: { message: string }) => notices.push(message);
+    const imported: string[] = [];
+    editor.runtime.vm.addCostume = async (_id: string, asset: { dataFormat: string }) => imported.push(asset.dataFormat);
+    const svg = (side: number) => new File([
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}"><rect width="1" height="1"/></svg>`,
+    ], "costume.svg", { type: "image/svg+xml" });
+    await editor.uploadCostumes([svg(24), svg(5000), new File(["invalid"], "bad.png", { type: "image/png" })]);
+    assert.deepEqual(imported, ["svg"]);
+    assert.lengthOf(notices, 2);
   });
 
   it("imports an .sb3 with its costumes and sounds from the file, without rewriting the data block", async function () {
@@ -93,10 +155,10 @@ describe("<webwriter-block-based-code> with Scratch 3 projects", function () {
     editor.addEventListener("runningchange", (event: CustomEvent<boolean>) => states.push(event.detail));
     (editor.shadowRoot.querySelector("#flag") as HTMLElement).click();
     await until(() => box.x === 50, "the sprite to move right");
-    assert.isTrue(widget.signals.running.get(), "running while the script waits");
-    await until(() => box.y === -20 && !widget.signals.running.get(), "the script to end");
+    assert.isTrue(widget.signals.running.signal.get(), "running while the script waits");
+    await until(() => box.y === -20 && !widget.signals.running.signal.get(), "the script to end");
     assert.deepEqual(states, [true, false]);
-    assert.equal(widget.signals.code.get(), "", "no code signal for Scratch projects");
+    assert.equal(widget.signals.code.signal.get(), "", "no code signal for Scratch projects");
     // The renderer draws the sprite where the VM put it.
     const bounds = editor.runtime.renderer.getBounds(box.drawableID);
     assert.approximately((bounds.left + bounds.right) / 2, 50, 1);
@@ -126,7 +188,7 @@ describe("<webwriter-block-based-code> with Scratch 3 projects", function () {
     // The export imports into another widget; the toolbox selection of that widget stays.
     const other = mount(widgetMarkup({ project: project({ blocks: {} }).dataUrl, usableBlocks: ["motion_movesteps"] }));
     await ready(other);
-    const apply = await other.importProject(file);
+    const apply = await other.loadProject([file]);
     apply();
     await until(() => sprite(editorOf(other))?.x === 30 && editorOf(other).status === "ready", "the imported project");
     assert.deepEqual(dataOf(other).usableBlocks, ["motion_movesteps"]);
@@ -137,8 +199,41 @@ describe("<webwriter-block-based-code> with Scratch 3 projects", function () {
     assert.equal((await readProjectBytes(parseDataURL(json.project).bytes)).json.targets.length, 2);
     // Files that are not Scratch 3 projects are refused.
     let message = "";
-    try { await other.importProject(new File(["hello"], "x.sb3")); } catch (error) { message = (error as Error).message; }
+    try { await other.loadProject([new File(["hello"], "x.sb3")]); } catch (error) { message = (error as Error).message; }
     assert.isAbove(message.length, 0, "a text file was accepted as a project");
+  });
+
+  it("ignores delayed workspace events between projects and records the first edit on load", async function () {
+    const widget = mount(widgetMarkup({ project: project({ blocks: {} }).dataUrl }));
+    const editor = await ready(widget);
+    const vm = editor.runtime.vm;
+    const initial = dataOf(widget).project;
+    await wait(0);
+    editor.addEventListener("projectload", () => vm.renameSprite(sprite(editor).id, "Crate"), { once: true });
+    editor.source = await readProjectBytes(project().bytes);
+    await editor.updateComplete;
+    assert.isNotOk(vm.runtime.getTargetForStage(), "the previous stage has been cleared");
+    editor.workspace.fireChangeListener({ type: "var_create", varId: "old", varName: "old", varType: "" });
+    await ready(widget);
+    assert.notProperty(vm.runtime.getTargetForStage().variables, "old");
+    await editor.flush();
+    await until(() => dataOf(widget).project !== initial, "the first edit to be saved");
+    const saved = await readProjectBytes(parseDataURL(dataOf(widget).project).bytes);
+    assert.equal(saved.json.targets[1].name, "Crate");
+  });
+
+  it("discards a project load that finishes after the editor disconnects", async function () {
+    const widget = mount(widgetMarkup({ project: project().dataUrl }));
+    const editor = await ready(widget);
+    const events: string[] = [];
+    editor.addEventListener("projectload", () => events.push("load"));
+    editor.addEventListener("projecterror", () => events.push("error"));
+    const pending = editor.load(await readProjectBytes(project({ blocks: {} }).bytes));
+    widget.remove();
+    await pending;
+    await wait(0);
+    assert.isUndefined(editor.runtime);
+    assert.deepEqual(events, []);
   });
 
   it("writes a change of the project into the data block after a pause, without reloading it", async function () {
@@ -228,7 +323,7 @@ describe("<webwriter-block-based-code> with Scratch 3 projects", function () {
     assert.include(types, "motion_movesteps");
     assert.include(types, "data_variable", "the variables of the project");
     assert.notInclude(types, "data_addtolist", "list blocks were not offered");
-    const options = widget.options.usableBlocks.options;
+    const options = widget.options.blocks.controls.usableBlocks.options;
     const motion = options.find((option: any) => option.children?.some((child: any) => child.value === "motion_movesteps"));
     assert.isOk(motion, "a Motion branch in the drawer");
     assert.include(motion.children.find((child: any) => child.value === "motion_movesteps").label._, "…");
@@ -265,7 +360,7 @@ describe("<webwriter-block-based-code> with Scratch 3 projects", function () {
     assert.include(opcodes, "event_whenflagclicked");
     assert.include(opcodes, "control_forever");
     (editor.shadowRoot.querySelector("#flag") as HTMLElement).click();
-    await until(() => widget.signals.running.get(), "the converted program to run");
+    await until(() => widget.signals.running.signal.get(), "the converted program to run");
     editor.runtime.stopAll();
   });
 

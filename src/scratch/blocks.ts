@@ -4,7 +4,7 @@
  * Scratch editor has to supply: the theme, the menus that list costumes, sounds and sprites, the dialogs, the
  * media files and the styles inside the widget's shadow tree.
  */
-import * as ScratchBlocks from "../../node_modules/scratch-blocks/src/index";
+import * as ScratchBlocks from "./scratch-blocks.js";
 import greenFlag from "../../node_modules/scratch-blocks/media/green-flag.svg";
 import repeat from "../../node_modules/scratch-blocks/media/repeat.svg";
 import rotateLeft from "../../node_modules/scratch-blocks/media/rotate-left.svg";

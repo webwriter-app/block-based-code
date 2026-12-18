@@ -1,4 +1,5 @@
 /// <reference types="mocha" />
+import { widgetControls } from "@webwriter/widget/widget-options";
 import "mocha/mocha.js";
 import { assert } from "chai";
 import { getMochaConfig } from "@webwriter/build/test";
@@ -38,6 +39,13 @@ describe("<webwriter-block-based-code>", function () {
     mount.remove();
   });
 
+  it("names the icon-only toolbar controls inside their button slots", function () {
+    const stage = widget.shadowRoot.querySelector("#stage");
+    const stop = stage.shadowRoot.querySelector("webwriter-blocks-toolbar-button#stop");
+    assert.isTrue(stop.label.length > 0);
+    assert.equal(stop.shadowRoot.querySelector("sl-button").textContent.trim(), stop.label);
+  });
+
   // The tests share one widget and run in order, as the old check page did.
   it("the program of the data block is loaded into the editor", async function () {
     assert.equal(loaded, data().editorState.blocks.blocks.length);
@@ -63,7 +71,7 @@ describe("<webwriter-block-based-code>", function () {
     collect(program.editorState.blocks.blocks);
     const missing = [...used].filter((type) => widget.availableBlocks.includes(type) && !program.usableBlocks.includes(type));
     assert.deepEqual(missing, [], "blocks of the program that the toolbox does not offer");
-    await until(() => widget.signals.code.get(), "the program to be generated");
+    await until(() => widget.signals.code.signal.get(), "the program to be generated");
     assert.equal(block().textContent, source, "loading the program rewrote the data block");
   });
 
@@ -82,7 +90,7 @@ describe("<webwriter-block-based-code>", function () {
       const source = script().textContent;
       const program = JSON.parse(source);
       const ed = () => host.shadowRoot?.querySelector("#editor");
-      await until(() => ed()?.editorApplication && host.signals.code.get(), "the program");
+      await until(() => ed()?.editorApplication && host.signals.code.signal.get(), "the program");
       assert.deepEqual(ed().editorApplication.save(), program.editorState, "the editor holds another program");
       assert.deepEqual(host.usableBlocks, program.usableBlocks);
       assert.equal(script().textContent, source, "loading the program rewrote the data block");
@@ -95,8 +103,10 @@ describe("<webwriter-block-based-code>", function () {
     const extra = { ...data(), extra: { kept: true } };
     block().textContent = JSON.stringify(extra);
     await until(() => widget.usableBlocks.length === extra.usableBlocks.length, "the block to be read");
-    const seen: string[] = [];
-    for (const type of ["ww-transactionstart", "ww-transactionend"]) document.addEventListener(type, () => seen.push(type));
+    const signals: AbortSignal[] = [];
+    widget.addEventListener("ww-transaction", (event: Event) => {
+      signals.push((event as CustomEvent<{ signal: AbortSignal }>).detail.signal);
+    });
     const subset = extra.usableBlocks.slice(0, 3);
     widget.usableBlocks = subset;
     await until(() => JSON.stringify(data().usableBlocks) === JSON.stringify(subset), "the block to hold the subset");
@@ -104,7 +114,8 @@ describe("<webwriter-block-based-code>", function () {
     assert.equal(data().editorState.blocks.blocks.length, loaded, "editorState was lost");
     assert.equal(widget.querySelectorAll(":scope > script").length, 1, "a second data block appeared");
     assert.isTrue(block().getAttribute("type") === "application/json" && block().getAttribute("slot") === "data", "block attributes changed");
-    assert.equal(seen.join(), "ww-transactionstart,ww-transactionend");
+    assert.lengthOf(signals, 1);
+    assert.isTrue(signals[0].aborted, "the write finished inside one step");
     assert.equal(JSON.stringify(widget.usableBlocks), JSON.stringify(subset), "getter after write");
   });
 
@@ -146,8 +157,8 @@ describe("<webwriter-block-based-code>", function () {
   });
 
   it("the drawer declarations are still read from the instance", function () {
-    assert.equal(Object.keys(widget.options).join(), "readOnly,usableBlocks");
-    assert.isTrue(widget.options.usableBlocks.group === "blocks" && widget.optionGroups.blocks.collapsible === true, "groups");
+    assert.equal(Object.keys(widgetControls(widget).fields).join(), "readOnly,usableBlocks");
+    assert.isTrue(widget.options.blocks.controls.usableBlocks.type === "tree" && widget.options.blocks.open === true, "groups");
   });
 
   it("the authored attributes keep their names and the element writes no UI into the light DOM", async function () {
@@ -168,12 +179,21 @@ describe("<webwriter-block-based-code>", function () {
     const other = document.createElement("div");
     other.style.width = "800px";
     document.body.append(other);
-    other.innerHTML = dvd;
-    const stage = () => other.firstElementChild!.shadowRoot!.querySelector("#stage") as any;
-    await until(() => stage()?.stageApplication.application?.renderer && stage().stageApplication.application.ticker.started, "the stage to render");
-    const { application } = stage().stageApplication;
-    other.remove();
-    await until(() => !application.ticker?.started, "the ticker to stop");
+    try {
+      other.innerHTML = dvd;
+      const stage = () => other.firstElementChild!.shadowRoot!.querySelector("#stage") as any;
+      await until(() => stage()?.stageApplication?.application?.renderer, "the stage to initialize");
+      const pixi = stage().stageApplication;
+      await pixi.initComplete;
+      // Checks & Tests runs in an offscreen frame, where the visibility observer pauses Pixi.
+      const { application } = pixi;
+      application.ticker.start();
+      assert.isTrue(application.ticker.started);
+      other.remove();
+      await until(() => !application.ticker?.started, "the ticker to stop");
+    } finally {
+      other.remove();
+    }
   });
 
   describe("input, layout, theme and print", function () {
@@ -196,7 +216,7 @@ describe("<webwriter-block-based-code>", function () {
         other.innerHTML = dvd;
         const host = other.firstElementChild as any;
         const ed = () => host.shadowRoot?.querySelector("#editor");
-        await until(() => ed()?.editorApplication && host.signals.code.get(), "the program");
+        await until(() => ed()?.editorApplication && host.signals.code.signal.get(), "the program");
         assert.isNotEmpty(attached, "the program was not loaded");
         assert.notInclude(attached, false, "the program was loaded into a detached workspace");
         const fields = ed().editorApplication.getWorkspace().getAllBlocks(false)
@@ -221,6 +241,35 @@ describe("<webwriter-block-based-code>", function () {
       mount.style.width = "800px";
     });
 
+    it("keeps the complete 4:3 canvas above both tabs when their text grows", async function () {
+      const width = mount.style.width;
+      const group = stage().shadowRoot.querySelector("sl-tab-group");
+      const frame = stage().stageApplication.container;
+      try {
+        mount.style.width = "450px";
+        await until(() => splitPanel().hasAttribute("vertical"), "the stacked layout");
+        const before = frame.getBoundingClientRect().width;
+        group.style.setProperty("--sl-font-size-small", "24px");
+        await until(() => {
+          const box = frame.getBoundingClientRect();
+          return box.width > 0 && box.width < before && Math.abs(frame.querySelector("canvas").getBoundingClientRect().width - box.width) < 1;
+        }, "the renderer to fit the shorter panel");
+        const box = frame.getBoundingClientRect();
+        assert.closeTo(box.height, box.width * 3 / 4 + 2, 1, "stage aspect ratio and border");
+        const tabs = group.querySelectorAll("sl-tab");
+        assert.lengthOf(tabs, 2);
+        for (const tab of tabs) {
+          const target = tab.getBoundingClientRect();
+          assert.isAtMost(box.bottom, target.top, "the canvas ends before the tabs");
+          assert.isAtLeast(Math.min(target.width, target.height), 24);
+        }
+      } finally {
+        group.style.removeProperty("--sl-font-size-small");
+        mount.style.width = width;
+        await until(() => !splitPanel().hasAttribute("vertical"), "the side by side layout");
+      }
+    });
+
     it("the host follows the theme font and color, and the tab indicator the first accent", async function () {
       const wrapper = document.createElement("div");
       wrapper.style.cssText = "--ww-text-color: rgb(10, 20, 30); --ww-font-family: Georgia, serif; --ww-theme-accent-1: rgb(1, 2, 3)";
@@ -241,6 +290,36 @@ describe("<webwriter-block-based-code>", function () {
     it("the workspace is a tab stop, so the blocks can be reached by keyboard", function () {
       const svg = editor().editorApplication.getWorkspace().getParentSvg();
       assert.isAtLeast(Number(svg.getAttribute("tabindex")), 0);
+    });
+
+    it("releases a program URL on completion, restart and cancellation", async function () {
+      const vm = stage().stageApplication.virtualMachine;
+      const create = URL.createObjectURL;
+      const revoke = URL.revokeObjectURL;
+      const active = new Set<string>();
+      try {
+        URL.createObjectURL = (blob: Blob | MediaSource) => {
+          const url = create.call(URL, blob);
+          if (blob instanceof Blob && blob.type === "application/javascript") active.add(url);
+          return url;
+        };
+        URL.revokeObjectURL = (url: string) => {
+          active.delete(url);
+          revoke.call(URL, url);
+        };
+        const first = vm.start("await wait(60);", 0);
+        assert.equal(active.size, 1);
+        await Promise.all([first, vm.start("await delay();", 0)]);
+        assert.equal(active.size, 0);
+        const last = vm.start("await wait(60);", 0);
+        vm.stop();
+        await last;
+        assert.equal(active.size, 0);
+      } finally {
+        vm.stop();
+        URL.createObjectURL = create;
+        URL.revokeObjectURL = revoke;
+      }
     });
 
     it("keys that operate the editor or a control are not input for the program", async function () {
@@ -382,7 +461,7 @@ describe("<webwriter-block-based-code>", function () {
       const before = JSON.stringify(ed().editorApplication.save());
       w.clearProgram();
       await until(() => count() === 0, "the program to be cleared");
-      const apply = await w.importJson(file);
+      const apply = await w.importJson([file]);
       assert.equal(count(), 0, "the widget changed before apply ran");
       apply();
       await until(() => count() > 0, "the imported program");
@@ -399,7 +478,7 @@ describe("<webwriter-block-based-code>", function () {
       ];
       for (const file of bad) {
         let message = "";
-        try { await w.importJson(file); } catch (error) { message = (error as Error).message; }
+        try { await w.importJson([file]); } catch (error) { message = (error as Error).message; }
         assert.isAbove(message.length, 0, file.name + " was accepted");
       }
       assert.equal(count(), kept);
@@ -410,7 +489,7 @@ describe("<webwriter-block-based-code>", function () {
       const dataBlock = () => w.querySelector(':scope > script[type="application/json"][slot="data"]');
       dataBlock().textContent = '{"editorState": {';
       await wait(100);
-      const apply = await w.importJson(new File([JSON.stringify(exported)], "program.json", { type: "application/json" }));
+      const apply = await w.importJson([new File([JSON.stringify(exported)], "program.json", { type: "application/json" })]);
       apply();
       await until(() => { try { return JSON.parse(dataBlock().textContent); } catch { return false; } }, "the imported program in the data block");
       const written = JSON.parse(dataBlock().textContent);
@@ -421,17 +500,19 @@ describe("<webwriter-block-based-code>", function () {
 
     it("the conversions are declared for the editor", function () {
       const ctor = w.constructor;
-      assert.deepEqual(Object.keys(ctor.convertFrom), ["application/json", "application/x.scratch.sb3", ".sb3"]);
-      assert.deepEqual(Object.keys(ctor.convertTo).sort(), ["application/json", "application/x.scratch.sb3", "pre", "text/javascript"]);
-      assert.isTrue(ctor.actions.clearProgram.intent === "danger" && typeof ctor.actions.clearProgram.confirm === "function");
+      assert.containsAllKeys(w.options, ["loadProject", "importJson", "exportProject", "exportJavaScript", "exportJson"]);
+      assert.deepEqual(ctor.conversions, { pre: { to: "toPre" } });
+      assert.equal(w.options.clearProgram.intent, "danger");
+      assert.isString(w.options.clearProgram.confirm);
     });
 
     it("the signals are stable and follow the program and its execution", async function () {
-      const { running, code } = w.signals;
-      const declared = w.constructor.signals;
-      assert.deepEqual(Object.keys(declared), Object.keys(w.signals), "static signals declare every published signal");
-      assert.deepEqual([declared.running.shape, declared.code.shape], ["boolean", "string"]);
-      assert.strictEqual(w.signals.running, running);
+      const running = w.signals.running.signal;
+      const code = w.signals.code.signal;
+      assert.hasAllKeys(w.signals, ["running", "code"]);
+      assert.equal(w.signals.running.shape, "boolean");
+      assert.equal(w.signals.code.shape, "string");
+      assert.strictEqual(w.signals.running.signal, running);
       assert.isFalse(running.get());
       assert.equal(code.get(), w.shadowRoot.querySelector("pre.print-code").textContent);
       assert.isAbove(code.get().length, 0);

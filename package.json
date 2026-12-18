@@ -1,6 +1,6 @@
 {
   "name": "@webwriter/block-based-code",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Build programs with visual blocks and run them in the browser.",
   "keywords": [
     "webwriter-widget",
@@ -23,9 +23,6 @@
     "widget-themeable",
     "widget-printable",
     "widget-stateful",
-    "widget-configurable",
-    "widget-reactive",
-    "widget-testable",
     "code",
     "blocks",
     "scratch",
@@ -143,8 +140,8 @@
     "@pixi/sound": "^6.0.3",
     "@shoelace-style/shoelace": "^2.20.1",
     "@tabler/icons": "^3.53.0",
-    "@webwriter/lit": "^3.4.0",
-    "@webwriter/widget": "^1.6.0",
+    "@webwriter/lit": "^4.0.0",
+    "@webwriter/widget": "^2.0.0",
     "blockly": "^13.5.0",
     "highlight.js": "^11.12.0",
     "lit": "^3.3.3",
@@ -159,7 +156,7 @@
     "@lit/localize-tools": "^0.8.2",
     "@types/chai": "^5.2.3",
     "@types/mocha": "^10.0.10",
-    "@webwriter/build": "^1.15.0",
+    "@webwriter/build": "^2.0.0",
     "chai": "^6.3.0",
     "mocha": "^12.0.3",
     "scratch-l10n": "3.18.303",
@@ -513,17 +510,7 @@
         "sw": "Msimbo wa vitalu",
         "ha": "Lambar tubala",
         "af": "Blokgebaseerde Kode"
-      },
-      "importFormats": [
-        "application/json",
-        "application/x.scratch.sb3",
-        ".sb3"
-      ],
-      "exportFormats": [
-        "text/javascript",
-        "application/json",
-        "application/x.scratch.sb3"
-      ]
+      }
     },
     "./snippets/bouncing-dvd": {
       "label": {

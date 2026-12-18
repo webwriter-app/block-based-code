@@ -57,6 +57,8 @@ export const styles = css`
     }
     
     sl-tab::part(base) {
+        box-sizing: border-box;
+        min-block-size: 24px;
         padding-top: 0;
     }
 
@@ -65,7 +67,17 @@ export const styles = css`
     }
 
     sl-tab[active]::part(base) {
-        color: var(--ww-theme-accent-1, var(--sl-color-primary-600));
+        color: var(--ww-theme-accent-1, var(--sl-color-primary-700));
+    }
+
+    /* Fit the 4:3 canvas and its two 1px borders above the tabs. */
+    #stage {
+        container-type: size;
+    }
+
+    #stage::part(base) {
+        max-width: calc((100cqh - 2px) * 4 / 3);
+        margin-inline: auto;
     }
 
     #stage > div:focus-visible {

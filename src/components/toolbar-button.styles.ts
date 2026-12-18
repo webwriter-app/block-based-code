@@ -31,6 +31,15 @@ export const styles = css`
         line-height: 1;
     }
 
+    .button-label {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
     @media (pointer: coarse) {
         sl-button::part(base) {
             min-width: 40px;

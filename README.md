@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Block-Based Code (`@webwriter/block-based-code@3.0.0`)
-[License: MIT](LICENSE) · Version 3.0.0 · `npm install @webwriter/block-based-code`
+# Block-Based Code (`@webwriter/block-based-code@3.1.0`)
+[License: MIT](LICENSE) · Version 3.1.0 · `npm install @webwriter/block-based-code`
 
 Build programs with visual blocks and run them in the browser.
 <!-- webwriter:metadata:end -->
@@ -1300,13 +1300,12 @@ and imports from both.
 - `exportJson()`: The data block's content as a JSON file; for a Scratch project once the project is saved.
 - `exportProject()`: The project as a Scratch 3 file; a program of the earlier block set is converted first.
 - `toPre()`: A `pre` element with the readable program (earlier block set); null while there are no blocks or for Scratch projects.
-- `importProject(file)`: Checks a `.sb3` file, then returns the function that makes it the widget's project. Throws for files that are not Scratch 3 projects. The blocks the toolbox offers stay as they are.
-- `loadProject(files)`: The action "Load Scratch project": replaces the project with a `.sb3` file.
-- `importJson(file)`: Checks a whole file in the data block's format, as `exportJson` writes it, then returns the function that replaces the program. Throws for invalid JSON, a missing program or unknown block types. A program of the earlier block set imported into a Scratch project is converted to Scratch.
+- `loadProject([file])`: Checks a `.sb3` file, then returns the function that makes it the widget's project. Throws for files that are not Scratch 3 projects. The blocks the toolbox offers stay as they are.
+- `importJson([file])`: Checks a whole file in the data block's format, as `exportJson` writes it, then returns the function that replaces the program. Throws for invalid JSON, a missing program or unknown block types. A program of the earlier block set imported into a Scratch project is converted to Scratch.
 - `clearProgram()`: Removes all blocks; sprites, costumes, sounds and the toolbox selection stay.
 - `convertToScratch()`: The action "Convert to Scratch project": turns a program of the earlier block set into a Scratch 3 project.
 
-**Editing config:** `label: Block-Based Code` · `importFormats: application/json, application/x.scratch.sb3, .sb3` · `exportFormats: text/javascript, application/json, application/x.scratch.sb3`
+**Editing config:** `label: Block-Based Code`
 
 ## Examples
 Markup from the package's snippets: the most complete example of each widget variant, and one from each snippet. `…` marks a data URL shortened to its media type. Copy the structure and attribute encoding, then replace the content.
@@ -1327,4 +1326,4 @@ Examples and templates that WebWriter inserts as they are: Bouncing DVD Logo (`@
 <!-- webwriter:reference:end -->
 
 ---
-*Generated with @webwriter/build@1.16.0*
+*Generated with @webwriter/build@2.0.0*

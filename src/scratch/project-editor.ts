@@ -5,6 +5,7 @@
 import { CSSResult, html, nothing, PropertyValues, TemplateResult } from "lit";
 import { property, query, state } from "lit/decorators.js";
 import { LitElementWw } from "@webwriter/lit";
+import { checkFileSize } from "@webwriter/widget/messages/shared";
 import { widgetMsg } from "@webwriter/lit/localize";
 import ArrowsMaximizeIcon from "@tabler/icons/outline/arrows-maximize.svg";
 import ArrowsMinimizeIcon from "@tabler/icons/outline/arrows-minimize.svg";
@@ -185,9 +186,6 @@ export class ScratchProjectEditor extends LitElementWw {
 
   private loadedSource: ProjectSource | null = null;
 
-  /** Changes count only once a project has loaded and settled; loading itself is not a change. */
-  private settled = false;
-
   private saveTimer = 0;
 
   private syncTimer = 0;
@@ -231,13 +229,17 @@ export class ScratchProjectEditor extends LitElementWw {
     return scratchLocale(this.locale);
   }
 
+  private printWindow?: Window | null;
+
   public connectedCallback(): void {
     super.connectedCallback();
-    window.addEventListener("beforeprint", this.onBeforePrint);
+    this.printWindow = this.ownerDocument.defaultView;
+    this.printWindow?.addEventListener("beforeprint", this.onBeforePrint);
   }
 
   public disconnectedCallback(): void {
-    window.removeEventListener("beforeprint", this.onBeforePrint);
+    this.printWindow?.removeEventListener("beforeprint", this.onBeforePrint);
+    this.printWindow = null;
     this.resizeObserver.disconnect();
     clearTimeout(this.syncTimer);
     // A pending change is written before the editor goes away.
@@ -283,37 +285,35 @@ export class ScratchProjectEditor extends LitElementWw {
   /** Loads a project into the VM; the stage shows a note instead when it fails. */
   private async load(source: ProjectSource | null): Promise<void> {
     this.loadedSource = source;
-    this.settled = false;
     clearTimeout(this.saveTimer);
     this.saveTimer = 0;
-    if (!source || !this.runtime) return;
     this.status = "loading";
+    const runtime = this.runtime;
+    if (!source || !runtime) return;
     this.error = "";
     this.notes = [];
     this.thumbnails.clear();
     let report: LoadReport;
     try {
-      report = await this.runtime.load(source);
+      report = await runtime.load(source);
+      // The VM reports its own loading as changes. Wait for them before accepting the first edit.
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
     } catch (error) {
-      if (this.loadedSource !== source) return;
+      if (this.runtime !== runtime || this.loadedSource !== source) return;
       console.warn("<webwriter-block-based-code>: the Scratch project could not be loaded.", error);
       this.status = "error";
       this.error = this.describeError(error);
       this.dispatchEvent(new CustomEvent("projecterror", { detail: { error }, bubbles: false }));
       return;
     }
-    if (this.loadedSource !== source) return;
+    if (this.runtime !== runtime || this.loadedSource !== source) return;
     this.status = "ready";
     if (report.missing.length) {
       this.notes = [...this.notes, this.msg("Some costumes or sounds are missing from the file; placeholders replace them: {files}").replace("{files}", report.missing.join(", "))];
     }
-    if (!this.runtime.renderer) this.notes = [...this.notes, this.msg("This browser cannot draw the stage (WebGL is off). Scripts still run.")];
+    if (!runtime.renderer) this.notes = [...this.notes, this.msg("This browser cannot draw the stage (WebGL is off). Scripts still run.")];
     this.toolboxKey = "";
     this.scheduleSync();
-    // The VM reports its own loading as changes; changes count from the next task on.
-    setTimeout(() => {
-      if (this.loadedSource === source) this.settled = true;
-    }, 0);
     this.dispatchEvent(new CustomEvent("projectload", { detail: report }));
   }
 
@@ -355,7 +355,7 @@ export class ScratchProjectEditor extends LitElementWw {
 
   /** Counts a change of the project; the widget writes it after a pause. */
   private onProjectChanged(): void {
-    if (!this.settled || this.readonly) return;
+    if (this.status !== "ready" || this.readonly) return;
     this.scheduleSync();
     clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => this.flushChange(), SAVE_DELAY);
@@ -712,15 +712,28 @@ export class ScratchProjectEditor extends LitElementWw {
     vm.runtime.emitProjectChanged();
   }
 
+  /** Apply the same import limits to the project editor's own pickers as to the drawer. */
+  private async acceptAsset(file: File, limitMiB = 8): Promise<boolean> {
+    const runtime = this.runtime;
+    try {
+      await checkFileSize(this, file, limitMiB);
+      return this.runtime === runtime;
+    } catch (error) {
+      if (this.runtime === runtime) this.openDialog({ kind: "alert", message: (error as Error).message });
+      return false;
+    }
+  }
+
   /** Adds a sprite from a `.sprite3` file. */
   private async uploadSprite(file: File): Promise<void> {
     const vm = this.runtime?.vm;
-    if (!vm) return;
+    if (!vm || !await this.acceptAsset(file, 10)) return;
     try {
       const archive = ProjectArchive.read(new Uint8Array(await file.arrayBuffer()));
       const name = archive.find("sprite.json");
       if (!name) throw new ProjectError("format", "sprite.json is missing");
       const json = JSON.parse(await archive.textOf(name)) as Record<string, unknown>;
+      if (this.runtime?.vm !== vm) return;
       if (json.isStage || !Array.isArray(json.costumes) || !json.costumes.length) throw new ProjectError("structure", "not a sprite");
       json.name = this.uniqueSpriteName(String(json.name ?? "Sprite"));
       await vm._addSprite3(json, archive.adapter());
@@ -761,15 +774,14 @@ export class ScratchProjectEditor extends LitElementWw {
     if (!vm || !files) return;
     const storage = vm.runtime.storage;
     for (const file of Array.from(files)) {
+      if (this.runtime?.vm !== vm || !await this.acceptAsset(file)) return;
       try {
-        let bytes: Uint8Array = new Uint8Array(await file.arrayBuffer());
         let format = file.type === "image/svg+xml" || /\.svg$/i.test(file.name) ? "svg"
           : file.type === "image/png" || /\.png$/i.test(file.name) ? "png"
             : file.type === "image/jpeg" || /\.jpe?g$/i.test(file.name) ? "jpg" : "";
-        if (!format) {
-          bytes = await toPng(file);
-          format = "png";
-        }
+        const bytes = await readCostume(file, format);
+        if (this.runtime?.vm !== vm) return;
+        format ||= "png";
         const type = format === "svg" ? storage.AssetType.ImageVector : storage.AssetType.ImageBitmap;
         const created = storage.createAsset(type, format, bytes, null, true);
         const name = file.name.replace(/\.[^.]+$/, "") || "costume";
@@ -790,8 +802,10 @@ export class ScratchProjectEditor extends LitElementWw {
     if (!vm || !files) return;
     const storage = vm.runtime.storage;
     for (const file of Array.from(files)) {
+      if (this.runtime?.vm !== vm || !await this.acceptAsset(file)) return;
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
+        if (this.runtime?.vm !== vm) return;
         const format = /\.mp3$/i.test(file.name) || file.type === "audio/mpeg" ? "mp3" : "wav";
         const created = storage.createAsset(storage.AssetType.Sound, format, bytes, null, true);
         await vm.addSound({
@@ -1172,15 +1186,24 @@ export class ScratchProjectEditor extends LitElementWw {
   }
 }
 
-/** An image file of another format (GIF, WebP) as PNG bytes; only its first frame for animations. */
-async function toPng(file: File): Promise<Uint8Array> {
-  const bitmap = await createImageBitmap(file);
-  const canvas = document.createElement("canvas");
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
-  bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) throw new Error("The image could not be converted.");
-  return new Uint8Array(await blob.arrayBuffer());
+/** Check image dimensions before handing the costume to Scratch. Convert other formats to PNG. */
+async function readCostume(file: File, format: string): Promise<Uint8Array> {
+  const image = new Image();
+  const url = URL.createObjectURL(format === "svg" ? file.slice(0, file.size, "image/svg+xml") : file);
+  try {
+    image.src = url;
+    await image.decode();
+    const { naturalWidth: width, naturalHeight: height } = image;
+    if (!width || !height || width * height > 16 * 1024 * 1024) throw new RangeError("Invalid costume dimensions");
+    if (format) return new Uint8Array(await file.arrayBuffer());
+    const canvas = image.ownerDocument.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext("2d")!.drawImage(image, 0, 0);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob || blob.size > 8 * 1024 * 1024) throw new Error("The image could not be converted.");
+    return new Uint8Array(await blob.arrayBuffer());
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }

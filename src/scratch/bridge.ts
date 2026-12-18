@@ -186,7 +186,8 @@ export class WorkspaceBridge {
   }
 
   private readonly onWorkspaceEvent = (event: ScratchBlocks.Events.Abstract): void => {
-    if (this.disposed || this.loading) return;
+    // Blockly can still deliver a variable event after the VM clears the old stage and before it installs the next one.
+    if (this.disposed || this.loading || !this.vm.editingTarget) return;
     const json = event as unknown as Record<string, unknown> & { type: string; blockId?: string; targetType?: string };
     if (json.type === "click" && json.targetType === "block" && json.blockId) {
       const root = this.workspace.getBlockById(json.blockId)?.getRootBlock();
